@@ -1,4 +1,14 @@
 {
   "schema_version": 1,
-  "published": []
+  "published": [
+    {
+      "topic_id": "01_Java_Basics_Foundations.md::q1-what-is-java-and-what-are-its-core-architectural-pillars",
+      "source_file": "01_Java_Basics_Foundations.md",
+      "question": "Q1. What is Java and what are its core architectural pillars?",
+      "title": "Java Platform Independence & Architecture Explained #shorts",
+      "youtube_video_id": "Q_ndrSjNBw8",
+      "instagram_media_id": null,
+      "published_at": "2026-12-23T20:53:14.413949+00:00"
+    }
+  ]
 }
