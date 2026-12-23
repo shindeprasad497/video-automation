@@ -351,14 +351,15 @@ def main() -> None:
 
     if args.stats:
         topics = discover_all_topics(notes_dir)
-        published = get_published_ids(load_state())
+        published_entries = load_state().get("published", [])
+        published_count = len(published_entries)
         by_file: dict[str, int] = {}
         for t in topics:
             by_file[t.source_file] = by_file.get(t.source_file, 0) + 1
         print(f"Notes directory:         {notes_dir}")
         print(f"Total topics discovered: {len(topics)}")
-        print(f"Published topics:        {len(published)}")
-        print(f"Remaining topics:        {len(topics) - len(published)}")
+        print(f"Published topics:        {published_count}")
+        print(f"Remaining topics:        {len(topics) - published_count}")
         print("\nTopics per module:")
         for fname, count in by_file.items():
             print(f"  {fname:<46} {count:>3}")
