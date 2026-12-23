@@ -26,12 +26,15 @@ from video_renderer import render_video
 from voice_generator import generate_voiceover
 from youtube_uploader import upload_short
 
-TRENDING_MODULES = {8, 18, 24, 36, 38}
+TRENDING_MODULES = {8, 18, 24, 36, 38, 39}
+QUIZ_PRIORITY_MODULES = {40}
 
 
 def _resolve_mode(requested_mode: str, module_number: int) -> str:
     if requested_mode != "auto":
         return requested_mode
+    if module_number in QUIZ_PRIORITY_MODULES:
+        return "quiz_qa"
     published_count = len(load_state(DEFAULT_STATE_FILE).get("published", []))
     # Every 3rd video -> interactive quiz/Q&A challenge to boost comments & watch time
     if (published_count + 1) % 3 == 0:
