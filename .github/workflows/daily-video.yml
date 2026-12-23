@@ -47,7 +47,7 @@ jobs:
       NOTES_REPO_PATH: ${{ github.workspace }}/notes
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
-      CHANNEL_HANDLE: ${{ vars.CHANNEL_HANDLE || 'JAVA INTERVIEW PREP' }}
+      CHANNEL_HANDLE: ${{ vars.CHANNEL_HANDLE || '@dev.vibecoder-ai' }}
       VIDEO_FPS: ${{ vars.VIDEO_FPS || '30' }}
       TTS_VOICE: ${{ vars.TTS_VOICE || 'en-IN-NeerjaNeural' }}
       TTS_RATE: ${{ vars.TTS_RATE || '-5%' }}

@@ -274,7 +274,7 @@ def generate_cover(
 ) -> Path:
     """Render cover thumbnail HTML with Playwright and save as 1080x1920 JPEG."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    handle = channel_handle or os.getenv("CHANNEL_HANDLE") or "JAVA INTERVIEW PREP"
+    handle = channel_handle or os.getenv("CHANNEL_HANDLE") or "@dev.vibecoder-ai"
     cover_html = build_cover_html(script, handle, badge_text=badge_text)
 
     logger.info("Rendering 1080x1920 cover image to %s", output_path)

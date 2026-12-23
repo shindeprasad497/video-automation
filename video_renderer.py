@@ -1058,7 +1058,7 @@ def render_video(
         )
 
     resolved_fps = fps or int(os.getenv("VIDEO_FPS", str(DEFAULT_FPS)))
-    handle = channel_handle or os.getenv("CHANNEL_HANDLE") or "JAVA INTERVIEW PREP"
+    handle = channel_handle or os.getenv("CHANNEL_HANDLE") or "@dev.vibecoder-ai"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     # Hard cap guard: never exceed 120s output
