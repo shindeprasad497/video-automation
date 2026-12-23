@@ -26,21 +26,27 @@ from video_renderer import render_video
 from voice_generator import generate_voiceover
 from youtube_uploader import upload_short
 
-TRENDING_FILE_PREFIXES = ("08_", "18_", "24_", "36_", "38_", "39_")
-QUIZ_FILE_PREFIXES = ("40_",)
+TRENDING_KEYWORDS = (
+    "virtual_threads",
+    "spring_modulith",
+    "kafka",
+    "spring_ai",
+    "agentic_ai",
+    "java_22_to_27",
+)
 
 
 def _resolve_mode(requested_mode: str, source_file: str) -> str:
     if requested_mode != "auto":
         return requested_mode
-    fname = Path(source_file).name
-    if fname.startswith(QUIZ_FILE_PREFIXES) or "spot_the_bug" in fname.lower():
+    low = source_file.lower()
+    if "spot_the_bug" in low:
         return "quiz_qa"
     published_count = len(load_state(DEFAULT_STATE_FILE).get("published", []))
     # Every 3rd video -> interactive quiz/Q&A challenge to boost comments & watch time
     if (published_count + 1) % 3 == 0:
         return "quiz_qa"
-    if fname.startswith(TRENDING_FILE_PREFIXES) or source_file.startswith(("ai-engineering/", "spring-boot-4/")):
+    if source_file.startswith(("ai-engineering/", "spring-boot-4/")) or any(k in low for k in TRENDING_KEYWORDS):
         return "trending"
     return "auto"
 

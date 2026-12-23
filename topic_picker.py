@@ -46,7 +46,10 @@ def resolve_notes_dir(explicit: str | Path | None = None) -> Path:
 
 EXCLUDED_FILES = {
     "README.md",
+    "STUDY_ROADMAP.md",
+    "QUICK_REVISION.md",
     "00_Study_Roadmap.md",
+    "37_Quick_Revision_Checklist.md",
 }
 
 IGNORED_HEADING_SUBSTRINGS = (
