@@ -136,12 +136,17 @@ def _slice_sections(content: str, pattern: re.Pattern[str], boundary_prefix: str
     return sections
 
 
-def parse_markdown_file(file_path: Path) -> list[Topic]:
+def parse_markdown_file(file_path: Path, source_label: str | None = None) -> list[Topic]:
     """Extract all interview topics from a single markdown module file."""
     content = file_path.read_text(encoding="utf-8")
-    name = file_path.name
-    num_match = MODULE_NUM_RE.match(name)
+    name = source_label or file_path.name
+    num_match = MODULE_NUM_RE.match(file_path.name)
     module_number = int(num_match.group(1)) if num_match else 999
+    if "/" in name:
+        folder = name.split("/", 1)[0]
+        # Keep nested section modules (e.g. dsa/) on distinct module buckets from root 01..06
+        folder_offset = sum(ord(ch) for ch in folder) % 100 * 10 + 1000
+        module_number = folder_offset + module_number
     title_match = MODULE_TITLE_RE.search(content)
     module_title = _strip_markdown_heading(title_match.group(1)) if title_match else file_path.stem
 
@@ -194,15 +199,30 @@ def parse_markdown_file(file_path: Path) -> list[Topic]:
 
 
 def discover_all_topics(repo_root: Path | None = None) -> list[Topic]:
-    """Scan all eligible markdown modules in the notes repository in sequential order."""
+    """Scan all eligible markdown modules (including subfolders like dsa/) in sequential order."""
     notes_dir = repo_root if repo_root is not None else resolve_notes_dir()
-    md_files = sorted(
-        (p for p in notes_dir.glob("*.md") if p.name not in EXCLUDED_FILES),
-        key=lambda p: (int(MODULE_NUM_RE.match(p.name).group(1)) if MODULE_NUM_RE.match(p.name) else 999, p.name),
+    ignored_dirs = {".git", ".idea", ".vscode", ".venv", "venv", "output", "node_modules"}
+    md_files: list[tuple[Path, str]] = []
+    for p in notes_dir.rglob("*.md"):
+        rel = p.relative_to(notes_dir)
+        if any(part in ignored_dirs for part in rel.parts):
+            continue
+        if p.name in EXCLUDED_FILES:
+            continue
+        rel_label = rel.as_posix()
+        md_files.append((p, rel_label))
+
+    md_files.sort(
+        key=lambda pair: (
+            0 if "/" not in pair[1] else 1,
+            pair[1].split("/", 1)[0] if "/" in pair[1] else "",
+            int(MODULE_NUM_RE.match(pair[0].name).group(1)) if MODULE_NUM_RE.match(pair[0].name) else 999,
+            pair[1],
+        )
     )
     all_topics: list[Topic] = []
-    for md_file in md_files:
-        all_topics.extend(parse_markdown_file(md_file))
+    for md_file, rel_label in md_files:
+        all_topics.extend(parse_markdown_file(md_file, source_label=rel_label))
     return all_topics
 
 
