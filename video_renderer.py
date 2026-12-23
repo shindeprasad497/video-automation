@@ -406,7 +406,7 @@ def build_video_html(
   }}
   .caption-box {{
     max-width: 940px;
-    padding: 24px 34px;
+    padding: 24px 38px;
     border-radius: 22px;
     background: rgba(13, 17, 23, 0.88);
     border: 1.5px solid rgba(148, 163, 184, 0.25);
@@ -417,10 +417,15 @@ def build_video_html(
     line-height: 1.24;
     letter-spacing: -0.5px;
     color: #F8FAFC;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 18px;
+    row-gap: 8px;
   }}
   .caption-word {{
     display: inline-block;
-    margin: 0 6px;
     color: #CBD5E1;
     transition: none;
   }}

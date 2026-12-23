@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 # Note: gemini-2.5-flash is legacy/deprecated in the current google-genai SDK;
 # default to gemini-4-hydrogen (overrideable via GEMINI_MODEL env var).
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+DEFAULT_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
 
 SYSTEM_INSTRUCTION = """You are a senior Java & Spring Boot educator creating crisp, high-retention 60-second vertical videos for YouTube Shorts and Instagram Reels.
 
@@ -25,7 +26,7 @@ Your style:
 - Calm, clear, authoritative Indian-English educator tone — spoken naturally, no cringe hype.
 - Technically accurate for Java 21 / Java 25 LTS & Spring Boot interviews.
 - Short, punchy sentences optimized for a soft female voiceover (`en-IN-NeerjaNeural` at -5% rate).
-- Strict spoken word budget: 135 to 145 total words across hook + core_concept + code_walkthrough + pro_tip + cta so the video lands cleanly at 55-60 seconds.
+- Strict spoken word budget: 95 to 105 total words across hook + core_concept + code_walkthrough + pro_tip + cta so the video lands cleanly at 52-59 seconds at -5% speaking rate.
 - Do NOT write markdown symbols (*, #, backticks), emojis, or stage directions inside spoken narration fields.
 - Keep Java code snippets compact, syntactically valid, self-contained, <= 16 lines, and <= 50 characters per line so they look sharp on a 1080x1920 vertical IDE canvas without line wrapping.
 - Ensure `youtube_title` is STRICTLY under 100 characters and contains `#shorts`.
@@ -191,19 +192,20 @@ def _postprocess_script(script: VideoScript) -> VideoScript:
     script.hashtags = tags[:12]
 
     word_count = len(script.full_script.split())
-    script.estimated_seconds = max(45, min(65, round(word_count / 2.38)))
+    # Measured empirically with en-IN-NeerjaNeural at -5% rate (~1.75 words/sec incl. pauses)
+    script.estimated_seconds = max(35, min(65, round(word_count / 1.75)))
     return script
 
 
 def build_prompt(topic: Topic) -> str:
     return f"""Convert the following Java interview note from module "{topic.module_title}" ({topic.source_file}) into a crisp 60-second vertical video script and SEO package.
 
-Target timing & word budget (total MUST be 135-145 spoken words):
-- Hook (0-6s, ~15 words)
-- Core Concept (6-20s, ~35 words)
-- Code Walkthrough (20-42s, ~50 words)
-- Pro Interview Tip (42-52s, ~25 words)
-- CTA (52-60s, ~15 words)
+Target timing & word budget (total MUST be 95-105 spoken words for ~52-59s at -5% voiceover rate):
+- Hook (0-6s, ~12 words)
+- Core Concept (6-20s, ~25 words)
+- Code Walkthrough (20-42s, ~35 words)
+- Pro Interview Tip (42-52s, ~18 words)
+- CTA (52-60s, ~10 words)
 
 Code display rules:
 - Provide a clean, readable Java snippet (even if the note is conceptual, write a tiny illustrative Java snippet showing the concept or annotation in action).
@@ -237,56 +239,86 @@ def generate_script(
         )
         resolved_model = DEFAULT_GEMINI_MODEL
 
-    client = genai.Client(api_key=resolved_key)
+    env_fallbacks = os.getenv("GEMINI_FALLBACK_MODELS", "")
+    fallback_models = (
+        tuple(m.strip() for m in env_fallbacks.split(",") if m.strip())
+        if env_fallbacks
+        else DEFAULT_FALLBACK_MODELS
+    )
+    model_chain: list[str] = []
+    for candidate in (resolved_model, *fallback_models):
+        if candidate not in model_chain:
+            model_chain.append(candidate)
+
+    # Disable long internal SDK retry loops so we fail over promptly on 503 spikes
+    client = genai.Client(
+        api_key=resolved_key,
+        http_options={"timeout": 60_000, "retry_options": {"attempts": 1}},
+    )
     prompt = build_prompt(topic)
     schema: dict[str, Any] = VideoScript.model_json_schema()
 
     last_error: Exception | None = None
-    for attempt in range(1, max_retries + 1):
-        try:
-            logger.info(
-                "Generating script via Gemini model=%s (attempt %d/%d) for topic=%s",
-                resolved_model,
-                attempt,
-                max_retries,
-                topic.topic_id,
-            )
-            interaction = client.interactions.create(
-                model=resolved_model,
-                system_instruction=SYSTEM_INSTRUCTION,
-                input=prompt,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": schema,
-                },
-            )
-            raw_json = interaction.output_text
-            if not raw_json:
-                raise ValueError("Gemini returned empty output_text")
+    for candidate_model in model_chain:
+        for attempt in range(1, max_retries + 1):
+            try:
+                logger.info(
+                    "Generating script via Gemini model=%s (attempt %d/%d) for topic=%s",
+                    candidate_model,
+                    attempt,
+                    max_retries,
+                    topic.topic_id,
+                )
+                interaction = client.interactions.create(
+                    model=candidate_model,
+                    system_instruction=SYSTEM_INSTRUCTION,
+                    input=prompt,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": schema,
+                    },
+                )
+                raw_json = interaction.output_text
+                if not raw_json:
+                    raise ValueError("Gemini returned empty output_text")
 
-            script = VideoScript.model_validate_json(raw_json)
-            script = _postprocess_script(script)
-            logger.info(
-                "Script ready: %d words (~%ds), code=%d lines, title=%r",
-                len(script.full_script.split()),
-                script.estimated_seconds,
-                len(script.code_snippet.splitlines()),
-                script.youtube_title,
-            )
-            return script
-        except Exception as exc:
-            last_error = exc
-            logger.warning("Gemini attempt %d failed: %s", attempt, exc)
-            if attempt < max_retries:
-                time.sleep(2 ** attempt)
+                script = VideoScript.model_validate_json(raw_json)
+                script = _postprocess_script(script)
+                logger.info(
+                    "Script ready (%s): %d words (~%ds), code=%d lines, title=%r",
+                    candidate_model,
+                    len(script.full_script.split()),
+                    script.estimated_seconds,
+                    len(script.code_snippet.splitlines()),
+                    script.youtube_title,
+                )
+                return script
+            except Exception as exc:
+                last_error = exc
+                msg = str(exc)
+                logger.warning("Gemini model=%s attempt %d failed: %s", candidate_model, attempt, msg[:220])
+                # Fail over immediately to next model on 503 / high-demand spikes
+                if "503" in msg or "service_unavailable" in msg.lower() or "high demand" in msg.lower():
+                    logger.info("Switching immediately to next fallback model...")
+                    break
+                if attempt < max_retries:
+                    time.sleep(2 ** attempt)
 
-    raise RuntimeError(f"Failed to generate script after {max_retries} attempts: {last_error}") from last_error
+    raise RuntimeError(f"Failed to generate script across models {model_chain}: {last_error}") from last_error
 
 
 def format_seo_text(script: VideoScript, topic: Topic) -> str:
     """Create a human-readable SEO metadata file saved during dry runs and live runs."""
     hashtags_line = " ".join(script.hashtags)
+    yt_desc = script.youtube_description.strip()
+    if hashtags_line and "#" not in yt_desc:
+        yt_desc = f"{yt_desc}\n\n{hashtags_line}"
+
+    ig_cap = script.instagram_caption.strip()
+    if hashtags_line and "#" not in ig_cap:
+        ig_cap = f"{ig_cap}\n\n{hashtags_line}"
+
     return "\n".join(
         [
             f"TOPIC ID: {topic.topic_id}",
@@ -304,16 +336,12 @@ def format_seo_text(script: VideoScript, topic: Topic) -> str:
             "=" * 70,
             "YOUTUBE DESCRIPTION",
             "=" * 70,
-            script.youtube_description.strip(),
-            "",
-            hashtags_line,
+            yt_desc,
             "",
             "=" * 70,
             "INSTAGRAM REELS CAPTION",
             "=" * 70,
-            script.instagram_caption.strip(),
-            "",
-            hashtags_line,
+            ig_cap,
             "",
             "=" * 70,
             "COVER TEXT",
