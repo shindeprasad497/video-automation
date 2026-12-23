@@ -26,20 +26,21 @@ from video_renderer import render_video
 from voice_generator import generate_voiceover
 from youtube_uploader import upload_short
 
-TRENDING_MODULES = {8, 18, 24, 36, 38, 39}
-QUIZ_PRIORITY_MODULES = {40}
+TRENDING_FILE_PREFIXES = ("08_", "18_", "24_", "36_", "38_", "39_")
+QUIZ_FILE_PREFIXES = ("40_",)
 
 
-def _resolve_mode(requested_mode: str, module_number: int) -> str:
+def _resolve_mode(requested_mode: str, source_file: str) -> str:
     if requested_mode != "auto":
         return requested_mode
-    if module_number in QUIZ_PRIORITY_MODULES:
+    fname = Path(source_file).name
+    if fname.startswith(QUIZ_FILE_PREFIXES) or "spot_the_bug" in fname.lower():
         return "quiz_qa"
     published_count = len(load_state(DEFAULT_STATE_FILE).get("published", []))
     # Every 3rd video -> interactive quiz/Q&A challenge to boost comments & watch time
     if (published_count + 1) % 3 == 0:
         return "quiz_qa"
-    if module_number in TRENDING_MODULES:
+    if fname.startswith(TRENDING_FILE_PREFIXES) or source_file.startswith(("ai-engineering/", "spring-boot-4/")):
         return "trending"
     return "auto"
 
@@ -92,7 +93,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
 
     # 2. Generate dynamic-length (<=2 min) interactive script, visuals, code & SEO via Gemini API
     t0 = time.monotonic()
-    effective_mode = _resolve_mode(args.mode, topic.module_number)
+    effective_mode = _resolve_mode(args.mode, topic.source_file)
     logger.info("Video mode selected: %s (requested=%s)", effective_mode, args.mode)
     script = generate_script(topic, mode=effective_mode)
     script_json_path = run_dir / "script.json"

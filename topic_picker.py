@@ -243,8 +243,21 @@ def save_state(state: dict, state_file: Path = DEFAULT_STATE_FILE) -> None:
     os.replace(tmp_path, state_file)
 
 
+def _normalize_topic_key(topic_id: str) -> str:
+    """Compare topic IDs ignoring folder prefixes so moving files never re-publishes old topics."""
+    if "::" in topic_id:
+        source, slug = topic_id.split("::", 1)
+        return f"{Path(source).name}::{slug}"
+    return topic_id
+
+
 def get_published_ids(state: dict) -> set[str]:
-    return {entry["topic_id"] for entry in state.get("published", []) if isinstance(entry, dict) and "topic_id" in entry}
+    ids: set[str] = set()
+    for entry in state.get("published", []):
+        if isinstance(entry, dict) and "topic_id" in entry:
+            ids.add(entry["topic_id"])
+            ids.add(_normalize_topic_key(entry["topic_id"]))
+    return ids
 
 
 def _interleave_by_module(topics: Iterable[Topic]) -> list[Topic]:
@@ -291,7 +304,7 @@ def pick_next_topic(
     ordered = _interleave_by_module(all_topics) if interleave else all_topics
 
     for topic in ordered:
-        if topic.topic_id not in published_ids:
+        if topic.topic_id not in published_ids and _normalize_topic_key(topic.topic_id) not in published_ids:
             return topic
 
     raise RuntimeError(
