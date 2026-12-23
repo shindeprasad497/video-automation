@@ -1,0 +1,27 @@
+# Python virtual environments & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Local secrets & environment variables
+.env
+
+# Generated media outputs & temporary notes checkout
+output/
+notes/
+*.mp4
+*.mp3
+*.wav
+*.vtt
+*.srt
+
+# IDE config
+.idea/
+.vscode/
+
+# OS metadata
+.DS_Store
+Thumbs.db

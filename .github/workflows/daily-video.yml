@@ -1,0 +1,124 @@
+name: Daily Java Interview Video
+
+on:
+  schedule:
+    # 03:00 UTC = 08:30 AM IST
+    - cron: "0 3 * * *"
+    # 14:00 UTC = 07:30 PM IST
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Generate video & cover without uploading to YouTube/Instagram"
+        required: false
+        type: boolean
+        default: true
+      topic_id:
+        description: "Optional specific topic ID (or substring) to generate"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-java-video
+  cancel-in-progress: false
+
+jobs:
+  generate-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    env:
+      NOTES_REPO_PATH: ${{ github.workspace }}/notes
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+      CHANNEL_HANDLE: ${{ vars.CHANNEL_HANDLE || 'JAVA INTERVIEW PREP' }}
+      VIDEO_FPS: ${{ vars.VIDEO_FPS || '30' }}
+      TTS_VOICE: ${{ vars.TTS_VOICE || 'en-IN-NeerjaNeural' }}
+      TTS_RATE: ${{ vars.TTS_RATE || '-5%' }}
+      TTS_PITCH: ${{ vars.TTS_PITCH || '+0Hz' }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'public' }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_GRAPH_API_VERSION: ${{ vars.IG_GRAPH_API_VERSION || 'v22.0' }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+
+    steps:
+      - name: Checkout video-automation repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout Java interview notes repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.NOTES_REPOSITORY || 'shindeprasad497/java-interview-preparation' }}
+          path: notes
+          # Uses default GITHUB_TOKEN for public repos; set NOTES_REPO_TOKEN secret if notes repo is private
+          token: ${{ secrets.NOTES_REPO_TOKEN || github.token }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Install FFmpeg & fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu fonts-liberation
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Playwright Chromium & system dependencies
+        run: |
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run video automation pipeline
+        env:
+          INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          INPUT_TOPIC_ID: ${{ inputs.topic_id || '' }}
+        run: |
+          ARGS=()
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          if [ -n "$INPUT_TOPIC_ID" ]; then
+            ARGS+=(--topic-id "$INPUT_TOPIC_ID")
+          fi
+          python main.py "${ARGS[@]}"
+
+      - name: Upload generated output artifact (dry-run or failure)
+        if: always() && (failure() || (github.event_name == 'workflow_dispatch' && inputs.dry_run))
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-interview-video-${{ github.run_id }}
+          path: output/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Commit updated published_topics.json
+        if: success() && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet published_topics.json; then
+            git add published_topics.json
+            git commit -m "chore: record published video topic [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin "${{ github.ref_name }}"
+          else
+            echo "No changes to published_topics.json"
+          fi
