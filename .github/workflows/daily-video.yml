@@ -44,6 +44,8 @@ jobs:
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'public' }}
+      ENABLE_YOUTUBE: ${{ vars.ENABLE_YOUTUBE || 'true' }}
+      ENABLE_INSTAGRAM: ${{ vars.ENABLE_INSTAGRAM || 'auto' }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_GRAPH_API_VERSION: ${{ vars.IG_GRAPH_API_VERSION || 'v22.0' }}

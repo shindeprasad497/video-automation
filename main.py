@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import re
 import sys
 import time
@@ -133,7 +134,16 @@ def run_pipeline(args: argparse.Namespace) -> int:
         instagram_media_id: str | None = None
         errors: list[str] = []
 
-        if not args.skip_youtube:
+        skip_youtube = args.skip_youtube or os.getenv("ENABLE_YOUTUBE", "true").lower() == "false"
+        ig_configured = bool(os.getenv("IG_USER_ID") and os.getenv("IG_ACCESS_TOKEN"))
+        ig_enabled = os.getenv("ENABLE_INSTAGRAM", "auto").lower()
+        skip_instagram = (
+            args.skip_instagram
+            or ig_enabled == "false"
+            or (ig_enabled == "auto" and not ig_configured)
+        )
+
+        if not skip_youtube:
             try:
                 yt_res = upload_short(video_path, cover_path, script)
                 youtube_video_id = yt_res["video_id"]
@@ -141,8 +151,10 @@ def run_pipeline(args: argparse.Namespace) -> int:
             except Exception as exc:
                 logger.exception("YouTube Shorts upload failed: %s", exc)
                 errors.append(f"YouTube: {exc}")
+        else:
+            logger.info("Skipping YouTube Shorts upload (disabled).")
 
-        if not args.skip_instagram:
+        if not skip_instagram:
             try:
                 ig_res = upload_reel(
                     video_path,
@@ -155,6 +167,8 @@ def run_pipeline(args: argparse.Namespace) -> int:
             except Exception as exc:
                 logger.exception("Instagram Reels upload failed: %s", exc)
                 errors.append(f"Instagram: {exc}")
+        else:
+            logger.info("Skipping Instagram Reels upload (disabled or IG credentials not configured).")
 
         if youtube_video_id or instagram_media_id:
             mark_published(
