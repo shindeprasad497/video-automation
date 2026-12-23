@@ -38,13 +38,14 @@ def _headline_font_size(headline: str) -> int:
     return 66
 
 
-def build_cover_html(script: VideoScript, channel_handle: str) -> str:
+def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str | None = None) -> str:
     highlighted_code, pygments_css = _highlight_java(script.code_snippet)
     headline = html.escape(script.cover_headline.strip())
     subtext = html.escape(script.cover_subtext.strip())
     topic_badge = html.escape(script.topic_badge.strip())
     filename = html.escape(script.code_filename.strip())
     handle = html.escape(channel_handle.strip())
+    pill_text = html.escape((badge_text or "JAVA INTERVIEW • 1 MIN").strip())
     title_px = _headline_font_size(script.cover_headline.strip())
 
     return f"""<!DOCTYPE html>
@@ -242,7 +243,7 @@ def build_cover_html(script: VideoScript, channel_handle: str) -> str:
     <div class="code-bg">{highlighted_code}</div>
 
     <div class="top-row">
-      <div class="pill-amber">JAVA INTERVIEW &bull; 1 MIN</div>
+      <div class="pill-amber">{pill_text}</div>
       <div class="pill-topic">{topic_badge}</div>
     </div>
 
@@ -269,11 +270,12 @@ def generate_cover(
     script: VideoScript,
     output_path: Path,
     channel_handle: str | None = None,
+    badge_text: str | None = None,
 ) -> Path:
     """Render cover thumbnail HTML with Playwright and save as 1080x1920 JPEG."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     handle = channel_handle or os.getenv("CHANNEL_HANDLE") or "JAVA INTERVIEW PREP"
-    cover_html = build_cover_html(script, handle)
+    cover_html = build_cover_html(script, handle, badge_text=badge_text)
 
     logger.info("Rendering 1080x1920 cover image to %s", output_path)
     with sync_playwright() as p:

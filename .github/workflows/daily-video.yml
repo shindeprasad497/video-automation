@@ -18,6 +18,16 @@ on:
         required: false
         type: string
         default: ""
+      mode:
+        description: "Video format mode (auto rotates interactive quiz & trending videos)"
+        required: false
+        type: choice
+        options:
+          - auto
+          - standard
+          - quiz_qa
+          - trending
+        default: auto
 
 permissions:
   contents: write
@@ -29,7 +39,7 @@ concurrency:
 jobs:
   generate-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     env:
       NOTES_REPO_PATH: ${{ github.workspace }}/notes
@@ -92,8 +102,9 @@ jobs:
         env:
           INPUT_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
           INPUT_TOPIC_ID: ${{ inputs.topic_id || '' }}
+          INPUT_MODE: ${{ inputs.mode || 'auto' }}
         run: |
-          ARGS=()
+          ARGS=(--mode "$INPUT_MODE")
           if [ "$INPUT_DRY_RUN" = "true" ]; then
             ARGS+=(--dry-run)
           fi

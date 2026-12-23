@@ -20,11 +20,25 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from cover_generator import generate_cover
 from instagram_uploader import upload_reel
-from script_generator import format_seo_text, generate_script
-from topic_picker import DEFAULT_STATE_FILE, mark_published, pick_next_topic, resolve_notes_dir
+from script_generator import format_duration_badge, format_seo_text, generate_script
+from topic_picker import DEFAULT_STATE_FILE, load_state, mark_published, pick_next_topic, resolve_notes_dir
 from video_renderer import render_video
 from voice_generator import generate_voiceover
 from youtube_uploader import upload_short
+
+TRENDING_MODULES = {8, 18, 24, 36, 38}
+
+
+def _resolve_mode(requested_mode: str, module_number: int) -> str:
+    if requested_mode != "auto":
+        return requested_mode
+    published_count = len(load_state(DEFAULT_STATE_FILE).get("published", []))
+    # Every 3rd video -> interactive quiz/Q&A challenge to boost comments & watch time
+    if (published_count + 1) % 3 == 0:
+        return "quiz_qa"
+    if module_number in TRENDING_MODULES:
+        return "trending"
+    return "auto"
 
 logger = logging.getLogger("video_automation")
 
@@ -73,17 +87,20 @@ def run_pipeline(args: argparse.Namespace) -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
     logger.info("Output directory: %s", run_dir)
 
-    # 2. Generate 60s structured script, code snippet & SEO via Gemini API
+    # 2. Generate dynamic-length (<=2 min) interactive script, visuals, code & SEO via Gemini API
     t0 = time.monotonic()
-    script = generate_script(topic)
+    effective_mode = _resolve_mode(args.mode, topic.module_number)
+    logger.info("Video mode selected: %s (requested=%s)", effective_mode, args.mode)
+    script = generate_script(topic, mode=effective_mode)
     script_json_path = run_dir / "script.json"
     script_json_path.write_text(script.model_dump_json(indent=2) + "\n", encoding="utf-8")
 
     seo_path = run_dir / "seo.txt"
     seo_path.write_text(format_seo_text(script, topic), encoding="utf-8")
     logger.info(
-        "[2/6] Script & SEO generated in %.2fs -> %s, %s",
+        "[2/6] Script & SEO generated in %.2fs (format=%s) -> %s, %s",
         time.monotonic() - t0,
+        script.format_type,
         script_json_path.name,
         seo_path.name,
     )
@@ -97,11 +114,12 @@ def run_pipeline(args: argparse.Namespace) -> int:
         voiceover.duration_sec,
     )
 
-    # 4. Render 1080x1920 high-contrast cover JPG
+    # 4. Render 1080x1920 high-contrast cover JPG with dynamic format/duration pill
     t0 = time.monotonic()
     cover_path = run_dir / "cover.jpg"
-    generate_cover(script, cover_path)
-    logger.info("[4/6] Cover image generated in %.2fs -> %s", time.monotonic() - t0, cover_path.name)
+    badge_text = format_duration_badge(min(120.0, voiceover.duration_sec), script.format_type)
+    generate_cover(script, cover_path, badge_text=badge_text)
+    logger.info("[4/6] Cover image generated in %.2fs (%s) -> %s", time.monotonic() - t0, badge_text, cover_path.name)
 
     # 5. Render animated 1080x1920 dark-IDE MP4 synced to voiceover
     t0 = time.monotonic()
@@ -215,6 +233,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--topic-id",
         default=None,
         help="Optional topic ID (or substring) from topic_picker.py --stats/--next.",
+    )
+    parser.add_argument(
+        "--mode",
+        choices=["auto", "standard", "quiz_qa", "trending"],
+        default="auto",
+        help="Video format mode: auto (rotates quiz_qa/trending/dynamic), standard, quiz_qa, or trending.",
     )
     parser.add_argument(
         "--output-dir",
