@@ -2,12 +2,13 @@ name: Daily Java Interview Video
 
 on:
   schedule:
-    # 03:00 UTC = 08:30 AM IST (Morning Deep Dive / Java / Spring)
-    - cron: "0 3 * * *"
-    # 08:00 UTC = 01:30 PM IST (Lunch Interactive Quiz / Spot the Bug)
-    - cron: "0 8 * * *"
-    # 14:00 UTC = 07:30 PM IST (Evening AI / System Design / Trending)
-    - cron: "0 14 * * *"
+    # Off-:00 minutes avoid GitHub Actions' global top-of-hour queue congestion
+    # 03:17 UTC = 08:47 AM IST (Morning Deep Dive / Java / Spring)
+    - cron: "17 3 * * *"
+    # 08:17 UTC = 01:47 PM IST (Lunch Interactive Quiz / Spot the Bug)
+    - cron: "17 8 * * *"
+    # 14:17 UTC = 07:47 PM IST (Evening AI / System Design / Trending)
+    - cron: "17 14 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

@@ -166,7 +166,11 @@ def run_pipeline(args: argparse.Namespace) -> int:
         errors: list[str] = []
 
         skip_youtube = args.skip_youtube or os.getenv("ENABLE_YOUTUBE", "true").lower() == "false"
-        ig_configured = bool(os.getenv("IG_USER_ID") and os.getenv("IG_ACCESS_TOKEN"))
+        ig_uid = os.getenv("IG_USER_ID", "").strip()
+        ig_tok = os.getenv("IG_ACCESS_TOKEN", "").strip()
+        ig_configured = bool(
+            ig_uid and ig_tok and not ig_uid.startswith("your_") and not ig_tok.startswith("your_")
+        )
         ig_enabled = os.getenv("ENABLE_INSTAGRAM", "auto").lower()
         skip_instagram = (
             args.skip_instagram
