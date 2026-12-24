@@ -1,0 +1,104 @@
+name: Horror Cartoon Story Series
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Generate story part without uploading"
+        required: false
+        type: boolean
+        default: true
+      theme:
+        description: "Optional story series premise when starting a new 4-5 part arc"
+        required: false
+        type: string
+        default: ""
+      parts:
+        description: "Parts per story series (4 or 5)"
+        required: false
+        type: choice
+        options: ["4", "5"]
+        default: "4"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: horror-story-series
+  cancel-in-progress: false
+
+jobs:
+  generate-horror-part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+      HORROR_CHANNEL_HANDLE: ${{ vars.HORROR_CHANNEL_HANDLE || vars.CHANNEL_HANDLE || '@dev.vibecoder-ai' }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.HORROR_YOUTUBE_REFRESH_TOKEN || secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'public' }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Install FFmpeg & fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu fonts-liberation
+
+      - name: Install Python dependencies & Chromium
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run Horror Story Series Pipeline
+        env:
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_THEME: ${{ inputs.theme }}
+          INPUT_PARTS: ${{ inputs.parts }}
+        run: |
+          ARGS=(--parts "$INPUT_PARTS")
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          if [ -n "$INPUT_THEME" ]; then
+            ARGS+=(--theme "$INPUT_THEME")
+          fi
+          python horror_series/main.py "${ARGS[@]}"
+
+      - name: Upload generated horror part artifact (dry-run or failure)
+        if: always() && (failure() || inputs.dry_run)
+        uses: actions/upload-artifact@v4
+        with:
+          name: horror-story-part-${{ github.run_id }}
+          path: output/horror_series/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Commit updated horror_series/published_stories.json
+        if: success() && !inputs.dry_run
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet horror_series/published_stories.json; then
+            git add horror_series/published_stories.json
+            git commit -m "chore: record published horror story part [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin "${{ github.ref_name }}"
+          fi
