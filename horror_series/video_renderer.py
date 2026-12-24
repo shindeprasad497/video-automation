@@ -23,6 +23,26 @@ HEIGHT = 1920
 DEFAULT_FPS = 24
 
 
+def _compute_scene_ranges(voiceover: VoiceoverResult, scene_count: int, total_ms: float) -> list[list[float]]:
+    """Align each scene's start/end ms with its corresponding spoken voice beat."""
+    try:
+        meta = json.loads(voiceover.timings_path.read_text(encoding="utf-8"))
+        segs = meta.get("segments") or []
+        # Segments layout: [hook, scene_1..scene_N, cliffhanger]
+        if len(segs) >= scene_count + 2:
+            ranges: list[list[float]] = []
+            for i in range(scene_count):
+                seg = segs[i + 1]
+                start = 0.0 if i == 0 else float(seg["start_ms"])
+                end = total_ms if i == scene_count - 1 else float(segs[i + 2]["start_ms"])
+                ranges.append([round(start, 1), round(max(start + 200.0, end), 1)])
+            return ranges
+    except Exception:
+        pass
+    step = total_ms / max(1, scene_count)
+    return [[round(i * step, 1), round((i + 1) * step, 1)] for i in range(scene_count)]
+
+
 def _build_horror_html(
     arc: HorrorSeriesArc,
     part: StoryPart,
@@ -30,9 +50,9 @@ def _build_horror_html(
     voiceover: VoiceoverResult,
     channel_handle: str,
 ) -> str:
-    b64_scenes = [base64.b64encode(p.read_bytes()).decode("ascii") for p in scene_paths]
     total_ms = round(voiceover.duration_sec * 1000.0, 2)
-    scene_count = max(1, len(b64_scenes))
+    scene_count = max(1, len(scene_paths))
+    scene_ranges = _compute_scene_ranges(voiceover, scene_count, total_ms)
 
     # Group words into punchy thriller caption phrases
     phrases: list[dict] = []
@@ -48,14 +68,23 @@ def _build_horror_html(
     if bucket:
         phrases.append({"start_ms": bucket[0]["start_ms"], "end_ms": bucket[-1]["end_ms"], "words": bucket})
 
-    imgs_dom = "\n".join(
-        f'<img class="scene-img" data-idx="{i}" src="data:image/jpeg;base64,{b64}" />'
-        for i, b64 in enumerate(b64_scenes)
-    )
+    layer_chunks: list[str] = []
+    for i, p in enumerate(scene_paths):
+        svg_path = p.with_suffix(".svg")
+        if svg_path.exists():
+            svg_raw = svg_path.read_text(encoding="utf-8")
+            layer_chunks.append(f'<div class="scene-layer" data-idx="{i}">{svg_raw}</div>')
+        else:
+            b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+            layer_chunks.append(
+                f'<div class="scene-layer" data-idx="{i}"><img class="scene-img" src="data:image/jpeg;base64,{b64}" /></div>'
+            )
+    imgs_dom = "\n".join(layer_chunks)
 
     payload = json.dumps({
         "totalMs": total_ms,
         "sceneCount": scene_count,
+        "sceneRanges": scene_ranges,
         "phrases": phrases,
     })
 
@@ -74,9 +103,15 @@ def _build_horror_html(
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{ width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden; background: #050408; color: #FFF; font-family: "Noto Sans Devanagari", "Nirmala UI", "Inter", "Segoe UI", sans-serif; }}
   .stage {{ position: relative; width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden; }}
-  .scene-img {{
-    position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover;
+  .scene-layer {{
+    position: absolute; inset: 0; width: 1080px; height: 1920px;
     opacity: 0; transform-origin: center center;
+  }}
+  .scene-layer svg, .scene-img {{
+    width: 1080px; height: 1920px; display: block; object-fit: cover;
+  }}
+  .anim-approach, .anim-flicker, .anim-scroll-x, .anim-sway, .anim-blink, .anim-shake {{
+    transform-box: fill-box; transform-origin: center center;
   }}
   .vignette {{
     position: absolute; inset: 0; pointer-events: none;
@@ -142,7 +177,7 @@ def _build_horror_html(
   </div>
 <script>
 const DATA = {payload};
-const imgs = Array.from(document.querySelectorAll('.scene-img'));
+const imgs = Array.from(document.querySelectorAll('.scene-layer'));
 const flashEl = document.getElementById('flash');
 const capBox = document.getElementById('capBox');
 const pFill = document.getElementById('pFill');
@@ -157,19 +192,51 @@ window.renderAtTime = function(tMs) {{
   pFill.style.width = pct.toFixed(2) + '%';
   tLabel.textContent = fmt(tMs) + ' / ' + fmt(DATA.totalMs);
 
-  const sceneDur = DATA.totalMs / DATA.sceneCount;
-  const activeIdx = Math.min(DATA.sceneCount - 1, Math.floor(tMs / sceneDur));
-  const localT = tMs - activeIdx * sceneDur;
+  let activeIdx = DATA.sceneCount - 1;
+  for (let i = 0; i < DATA.sceneRanges.length; i++) {{
+    if (tMs < DATA.sceneRanges[i][1]) {{ activeIdx = i; break; }}
+  }}
+  const [sStart, sEnd] = DATA.sceneRanges[activeIdx] || [0, DATA.totalMs];
+  const sceneDur = Math.max(1, sEnd - sStart);
+  const localT = Math.max(0, tMs - sStart);
   const localP = clamp01(localT / sceneDur);
+  const tSec = tMs / 1000.0;
 
-  imgs.forEach((img, i) => {{
+  imgs.forEach((layer, i) => {{
     if (i === activeIdx) {{
-      img.style.opacity = '1';
-      const zoom = 1.0 + 0.12 * localP;
-      const panX = (i % 2 === 0 ? 1 : -1) * 18 * localP;
-      img.style.transform = 'scale(' + zoom.toFixed(4) + ') translateX(' + panX.toFixed(1) + 'px)';
+      layer.style.opacity = '1';
+      const zoom = 1.0 + 0.08 * localP;
+      const panX = (i % 2 === 0 ? 1 : -1) * 14 * localP;
+      layer.style.transform = 'scale(' + zoom.toFixed(4) + ') translateX(' + panX.toFixed(1) + 'px)';
+
+      layer.querySelectorAll('.anim-approach').forEach(el => {{
+        const sc = 0.96 + 0.16 * localP;
+        el.style.transform = 'scale(' + sc.toFixed(4) + ') translateY(' + (-18 * localP).toFixed(1) + 'px)';
+      }});
+      layer.querySelectorAll('.anim-scroll-x').forEach(el => {{
+        const dx = ((tSec * 90) % 240) - 120;
+        el.style.transform = 'translateX(' + dx.toFixed(1) + 'px)';
+      }});
+      layer.querySelectorAll('.anim-sway').forEach(el => {{
+        const deg = Math.sin(tSec * 2.4) * 3.5;
+        el.style.transform = 'rotate(' + deg.toFixed(2) + 'deg)';
+      }});
+      layer.querySelectorAll('.anim-shake').forEach(el => {{
+        const sx = Math.sin(tSec * 28.0) * 3.5;
+        const sy = Math.cos(tSec * 23.0) * 2.5;
+        el.style.transform = 'translate(' + sx.toFixed(1) + 'px, ' + sy.toFixed(1) + 'px)';
+      }});
+      layer.querySelectorAll('.anim-flicker').forEach(el => {{
+        const f = Math.sin(tSec * 19.0) * Math.sin(tSec * 7.3);
+        el.style.opacity = f > 0.55 ? '0.25' : '1';
+      }});
+      layer.querySelectorAll('.anim-blink').forEach(el => {{
+        const cycle = tSec % 3.2;
+        const sy = (cycle > 2.95 && cycle < 3.12) ? 0.1 : 1.0;
+        el.style.transform = 'scaleY(' + sy.toFixed(2) + ')';
+      }});
     }} else {{
-      img.style.opacity = '0';
+      layer.style.opacity = '0';
     }}
   }});
 
