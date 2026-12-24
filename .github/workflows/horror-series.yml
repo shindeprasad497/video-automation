@@ -19,6 +19,12 @@ on:
         type: choice
         options: ["4", "5"]
         default: "4"
+      language:
+        description: "Story & voiceover language"
+        required: false
+        type: choice
+        options: ["hi", "en"]
+        default: "hi"
 
 permissions:
   contents: write
@@ -59,7 +65,7 @@ jobs:
       - name: Install FFmpeg & fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu fonts-liberation
+          sudo apt-get install -y ffmpeg fonts-dejavu fonts-liberation fonts-lohit-deva
 
       - name: Install Python dependencies & Chromium
         run: |
@@ -72,8 +78,9 @@ jobs:
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_THEME: ${{ inputs.theme }}
           INPUT_PARTS: ${{ inputs.parts }}
+          INPUT_LANG: ${{ inputs.language }}
         run: |
-          ARGS=(--parts "$INPUT_PARTS")
+          ARGS=(--parts "$INPUT_PARTS" --lang "${INPUT_LANG:-hi}")
           if [ "$INPUT_DRY_RUN" = "true" ]; then
             ARGS+=(--dry-run)
           fi

@@ -41,11 +41,13 @@ def run_pipeline(args: argparse.Namespace) -> int:
         load_dotenv(env_file, override=False)
 
     # 1. Get next part in active 4-5 part series (or generate a new series arc)
+    lang = (args.lang or os.getenv("HORROR_LANGUAGE", "hi")).strip().lower()
     arc, part = get_next_part(
         state_file=DEFAULT_STATE_FILE,
         theme=args.theme,
         total_parts=args.parts,
         persist_new_arc=not args.dry_run,
+        language=lang,
     )
     logger.info(
         "[1/5] Series='%s' | Part %d/%d: %s",
@@ -76,7 +78,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
     )
 
     # 2. Mixed male + female horror-accent voiceover
-    voice = generate_mixed_horror_voiceover(part, run_dir)
+    voice = generate_mixed_horror_voiceover(part, run_dir, language=lang)
     logger.info("[2/5] Voiceover ready: %.2fs", voice.duration_sec)
 
     # 3. Generate 9:16 spooky cartoon scene panels
@@ -86,7 +88,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
     # 4. Cover JPG
     cover_path = run_dir / "cover.jpg"
     handle = os.getenv("HORROR_CHANNEL_HANDLE") or os.getenv("CHANNEL_HANDLE") or "@dev.vibecoder-ai"
-    generate_horror_cover(arc, part, scene_paths[0], cover_path, channel_handle=handle)
+    generate_horror_cover(arc, part, scene_paths[0], cover_path, channel_handle=handle, language=lang)
     logger.info("[4/5] Cover image saved -> %s", cover_path.name)
 
     # 5. Animated MP4
@@ -140,6 +142,7 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="Generate story, audio, scenes, cover & MP4 without uploading.")
     parser.add_argument("--theme", default=None, help="Custom horror series theme when starting a new arc.")
     parser.add_argument("--parts", type=int, default=4, help="Number of Shorts in a series arc (4 or 5).")
+    parser.add_argument("--lang", default="hi", choices=["hi", "en"], help="Story & voice language (default: hi).")
     parser.add_argument("--fps", type=int, default=None)
     parser.add_argument("--output-dir", default=str(PROJECT_ROOT / "output" / "horror_series"))
     parser.add_argument("--skip-youtube", action="store_true")

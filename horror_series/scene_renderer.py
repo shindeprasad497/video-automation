@@ -54,10 +54,37 @@ def _try_nano_banana(prompt: str, dest: Path, api_key: str) -> bool:
 
 def _fallback_comic_svg_html(arc: HorrorSeriesArc, part: StoryPart, scene: SceneBeat) -> str:
     bg, mid, accent, mist = MOOD_PALETTES.get(scene.mood.lower(), MOOD_PALETTES["eerie"])
-    eye_y = 670 + (scene.scene_number * 22) % 80
-    fig_x = 540 + ((scene.scene_number % 3) - 1) * 90
-    moon_x = 760 if scene.scene_number % 2 == 0 else 280
-    bolt_x = 290 if scene.scene_number % 2 == 0 else 720
+    eye_y = 690 + (scene.scene_number * 22) % 70
+    fig_x = 540 + ((scene.scene_number % 3) - 1) * 95
+    moon_x = 770 if scene.scene_number % 2 == 0 else 290
+    bolt_x = 280 if scene.scene_number % 2 == 0 else 730
+    variant = (scene.scene_number - 1) % 4
+
+    if variant == 0:
+        backdrop_svg = f"""
+      <!-- Haunted Tunnel / Station Arches -->
+      <path d="M120 1920 L120 760 Q540 340 960 760 L960 1920 Z" fill="#04050A" opacity="0.72" />
+      <path d="M260 1920 L260 880 Q540 540 820 880 L820 1920 Z" fill="{bg}" opacity="0.88" />
+      <line x1="160" y1="1920" x2="430" y2="1220" stroke="{accent}" stroke-width="5" opacity="0.25" />
+      <line x1="920" y1="1920" x2="650" y2="1220" stroke="{accent}" stroke-width="5" opacity="0.25" />"""
+    elif variant == 1:
+        backdrop_svg = f"""
+      <!-- Creepy Haveli Silhouette + Glowing Windows -->
+      <path d="M0 1920 L0 1050 L160 1050 L240 820 L420 820 L540 620 L660 820 L840 820 L920 1050 L1080 1050 L1080 1920 Z" fill="#040509" opacity="0.94" />
+      <rect x="330" y="920" width="85" height="140" rx="8" fill="{accent}" opacity="0.28" />
+      <rect x="665" y="920" width="85" height="140" rx="8" fill="{accent}" opacity="0.18" />"""
+    elif variant == 2:
+        backdrop_svg = """
+      <!-- Dead Forest & Jagged Ridges -->
+      <path d="M0 1920 L0 1160 L150 980 L230 1180 L380 860 L490 1190 L660 920 L810 1170 L950 950 L1080 1140 L1080 1920 Z" fill="#040509" opacity="0.94" />
+      <path d="M180 1420 L180 780 M180 940 L90 820 M180 900 L260 790" stroke="#030407" stroke-width="18" stroke-linecap="round" />
+      <path d="M900 1460 L900 760 M900 920 L810 800 M900 880 L990 770" stroke="#030407" stroke-width="18" stroke-linecap="round" />"""
+    else:
+        backdrop_svg = f"""
+      <!-- Cracked Mirror / Doorway Frame -->
+      <rect x="210" y="420" width="660" height="1140" rx="28" fill="#04050A" stroke="{accent}" stroke-width="4" stroke-opacity="0.45" />
+      <polyline points="260,460 470,740 410,980 620,1260 540,1520" fill="none" stroke="{accent}" stroke-width="3" opacity="0.45" />
+      <polyline points="470,740 760,640" fill="none" stroke="{accent}" stroke-width="2" opacity="0.35" />"""
 
     return f"""<!DOCTYPE html>
 <html>
@@ -81,16 +108,14 @@ def _fallback_comic_svg_html(arc: HorrorSeriesArc, part: StoryPart, scene: Scene
   <div class="canvas">
     <svg class="art" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
       <!-- Eerie Moon -->
-      <circle cx="{moon_x}" cy="440" r="155" fill="{accent}" opacity="0.16" />
-      <circle cx="{moon_x}" cy="440" r="98" fill="#F8FAFC" opacity="0.13" />
+      <circle cx="{moon_x}" cy="440" r="155" fill="{accent}" opacity="0.18" />
+      <circle cx="{moon_x}" cy="440" r="98" fill="#F8FAFC" opacity="0.14" />
+      {backdrop_svg}
       <!-- Fog bands -->
-      <ellipse cx="540" cy="1180" rx="700" ry="110" fill="{mist}" opacity="0.12" />
+      <ellipse cx="540" cy="1180" rx="700" ry="110" fill="{mist}" opacity="0.13" />
       <ellipse cx="400" cy="1340" rx="640" ry="90" fill="{mist}" opacity="0.10" />
-      <!-- Gothic skyline / trees silhouette -->
-      <path d="M0 1920 L0 1120 L140 1060 L210 1160 L340 940 L460 1140 L620 980 L760 1180 L890 990 L1080 1110 L1080 1920 Z"
-            fill="#05060B" opacity="0.92" />
       <!-- Shadow figure silhouette -->
-      <ellipse cx="{fig_x}" cy="1090" rx="88" ry="265" fill="#030407" />
+      <ellipse cx="{fig_x}" cy="1110" rx="88" ry="265" fill="#030407" />
       <circle cx="{fig_x}" cy="{eye_y}" r="72" fill="#030407" />
       <!-- Glowing cartoon eyes -->
       <ellipse cx="{fig_x - 25}" cy="{eye_y}" rx="12" ry="6" fill="{accent}" />

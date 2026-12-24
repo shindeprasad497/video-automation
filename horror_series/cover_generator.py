@@ -17,22 +17,28 @@ def generate_horror_cover(
     bg_scene_path: Path,
     output_path: Path,
     channel_handle: str = "@dev.vibecoder-ai",
+    language: str = "hi",
 ) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     b64_bg = base64.b64encode(bg_scene_path.read_bytes()).decode("ascii")
 
-    pill = html.escape(f"HORROR SERIES • PART {part.part_number}/{arc.total_parts}")
+    is_hi = (language or "hi").strip().lower().startswith("hi")
+    pill = html.escape(f"{'HINDI HORROR' if is_hi else 'HORROR SERIES'} • PART {part.part_number}/{arc.total_parts}")
+    footer_tag = "HINDI HORROR STORY" if is_hi else "HORROR CARTOON"
     series_title = html.escape(arc.series_title)
     ep_title = html.escape(part.part_title)
-    hook = html.escape(part.hook_line[:90])
+    hook = html.escape(part.hook_line[:95])
     handle = html.escape(channel_handle)
 
     cover_html = f"""<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@600;800;900&display=swap" rel="stylesheet" />
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: #07050A; color: #FFF; font-family: "Inter", "Segoe UI", sans-serif; }}
+  html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: #07050A; color: #FFF; font-family: "Noto Sans Devanagari", "Nirmala UI", "Inter", "Segoe UI", sans-serif; }}
   .canvas {{ position: relative; width: 1080px; height: 1920px; display: flex; flex-direction: column; justify-content: space-between; padding: 86px 72px; }}
   .bg {{ position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; opacity: 0.45; filter: blur(2px) contrast(1.15); }}
   .vignette {{ position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, rgba(20,5,12,0.35), rgba(5,3,8,0.94) 80%); }}
@@ -57,7 +63,7 @@ def generate_horror_cover(
       <h1 class="title">{ep_title}</h1>
       <p class="hook">{hook}</p>
     </div>
-    <div class="footer"><span>{handle}</span><span style="color:#F87171;">HORROR CARTOON</span></div>
+    <div class="footer"><span>{handle}</span><span style="color:#F87171;">{footer_tag}</span></div>
   </div>
 </body>
 </html>"""
@@ -66,7 +72,10 @@ def generate_horror_cover(
         b = p.chromium.launch(headless=True)
         try:
             page = b.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
-            page.set_content(cover_html, wait_until="load")
+            try:
+                page.set_content(cover_html, wait_until="networkidle", timeout=15_000)
+            except Exception:
+                page.set_content(cover_html, wait_until="load")
             page.screenshot(path=str(output_path), type="jpeg", quality=94)
         finally:
             b.close()

@@ -25,32 +25,43 @@ from voice_generator import (
 
 logger = logging.getLogger(__name__)
 
-# British & Irish English neural voices with lowered pitch & slower pacing
-# give a natural gothic/horror storytelling accent.
-DEFAULT_MALE_VOICE = "en-GB-OliverNeural"
-MALE_FALLBACK_VOICES = ("en-GB-OliverNeural", "en-US-AndrewMultilingualNeural", "en-US-GuyNeural")
-DEFAULT_MALE_RATE = "-10%"
-DEFAULT_MALE_PITCH = "-6Hz"
+# Hindi neural voices (default) + British/US English fallback voices
+DEFAULT_HI_MALE_VOICE = "hi-IN-MadhurNeural"
+HI_MALE_FALLBACK_VOICES = ("hi-IN-MadhurNeural", "en-IN-PrabhatNeural", "en-GB-OliverNeural")
+DEFAULT_HI_FEMALE_VOICE = "hi-IN-SwaraNeural"
+HI_FEMALE_FALLBACK_VOICES = ("hi-IN-SwaraNeural", "en-IN-NeerjaNeural", "en-GB-HollieNeural")
 
-DEFAULT_FEMALE_VOICE = "en-GB-HollieNeural"
-FEMALE_FALLBACK_VOICES = ("en-GB-HollieNeural", "en-US-AriaNeural", "en-IE-EmilyNeural", "en-IN-NeerjaNeural")
-DEFAULT_FEMALE_RATE = "-8%"
-DEFAULT_FEMALE_PITCH = "-5Hz"
+DEFAULT_EN_MALE_VOICE = "en-GB-OliverNeural"
+EN_MALE_FALLBACK_VOICES = ("en-GB-OliverNeural", "en-US-AndrewMultilingualNeural", "en-US-GuyNeural")
+DEFAULT_EN_FEMALE_VOICE = "en-GB-HollieNeural"
+EN_FEMALE_FALLBACK_VOICES = ("en-GB-HollieNeural", "en-US-AriaNeural", "en-IE-EmilyNeural", "en-IN-NeerjaNeural")
+
+DEFAULT_MALE_RATE = "-8%"
+DEFAULT_MALE_PITCH = "-6Hz"
+DEFAULT_FEMALE_RATE = "-6%"
+DEFAULT_FEMALE_PITCH = "-4Hz"
 
 INTER_BEAT_PAUSE_MS = 160
 
 
-def _resolve_profile(gender: str) -> tuple[str, str, str]:
+def _resolve_profile(gender: str, language: str = "hi") -> tuple[str, str, str, tuple[str, ...]]:
+    is_hi = (language or "hi").strip().lower().startswith("hi")
     if gender == "female":
+        default_v = DEFAULT_HI_FEMALE_VOICE if is_hi else DEFAULT_EN_FEMALE_VOICE
+        pool = HI_FEMALE_FALLBACK_VOICES if is_hi else EN_FEMALE_FALLBACK_VOICES
         return (
-            os.getenv("HORROR_FEMALE_VOICE", DEFAULT_FEMALE_VOICE),
+            os.getenv("HORROR_FEMALE_VOICE", default_v),
             os.getenv("HORROR_FEMALE_RATE", DEFAULT_FEMALE_RATE),
             os.getenv("HORROR_FEMALE_PITCH", DEFAULT_FEMALE_PITCH),
+            pool,
         )
+    default_v = DEFAULT_HI_MALE_VOICE if is_hi else DEFAULT_EN_MALE_VOICE
+    pool = HI_MALE_FALLBACK_VOICES if is_hi else EN_MALE_FALLBACK_VOICES
     return (
-        os.getenv("HORROR_MALE_VOICE", DEFAULT_MALE_VOICE),
+        os.getenv("HORROR_MALE_VOICE", default_v),
         os.getenv("HORROR_MALE_RATE", DEFAULT_MALE_RATE),
         os.getenv("HORROR_MALE_PITCH", DEFAULT_MALE_PITCH),
+        pool,
     )
 
 
@@ -133,12 +144,10 @@ def _synthesize_with_fallback(
     text: str,
     seg_path: Path,
     gender: str,
-    rate: str,
-    pitch: str,
-) -> tuple[str, list[WordTiming]]:
+    language: str,
+) -> tuple[str, str, str, list[WordTiming]]:
     """Try primary voice then fallbacks so transient Edge TTS voice drops never abort a run."""
-    primary, _, _ = _resolve_profile(gender)
-    pool = MALE_FALLBACK_VOICES if gender == "male" else FEMALE_FALLBACK_VOICES
+    primary, rate, pitch, pool = _resolve_profile(gender, language)
     candidates: list[str] = []
     for v in (primary, *pool):
         if v not in candidates:
@@ -148,14 +157,18 @@ def _synthesize_with_fallback(
     for candidate in candidates:
         try:
             words = asyncio.run(_synthesize_async(text, seg_path, candidate, rate, pitch))
-            return candidate, words
+            return candidate, rate, pitch, words
         except Exception as exc:
             last_exc = exc
             logger.warning("Voice %s failed (%s); trying fallback...", candidate, str(exc)[:110])
     raise RuntimeError(f"All {gender} horror voices failed: {last_exc}")
 
 
-def generate_mixed_horror_voiceover(part: StoryPart, output_dir: Path) -> VoiceoverResult:
+def generate_mixed_horror_voiceover(
+    part: StoryPart,
+    output_dir: Path,
+    language: str = "hi",
+) -> VoiceoverResult:
     """Synthesize a mixed male+female horror-accent voiceover with synced word timings."""
     output_dir.mkdir(parents=True, exist_ok=True)
     seg_dir = output_dir / "voice_segments"
@@ -172,11 +185,11 @@ def generate_mixed_horror_voiceover(part: StoryPart, output_dir: Path) -> Voiceo
     cursor_ms = 0.0
 
     for idx, (gender, text) in enumerate(segments, start=1):
-        voice, rate, pitch = _resolve_profile(gender)
         seg_path = seg_dir / f"seg_{idx:02d}_{gender}.mp3"
 
+        voice, rate, pitch, words = _synthesize_with_fallback(text, seg_path, gender, language)
         logger.info(
-            "Synthesizing horror beat %d/%d [%s | %s rate=%s pitch=%s] (%d words)",
+            "Synthesized horror beat %d/%d [%s | %s rate=%s pitch=%s] (%d words)",
             idx,
             len(segments),
             gender,
@@ -185,9 +198,6 @@ def generate_mixed_horror_voiceover(part: StoryPart, output_dir: Path) -> Voiceo
             pitch,
             len(text.split()),
         )
-
-        words_or_voice, words = _synthesize_with_fallback(text, seg_path, gender, rate, pitch)
-        voice = words_or_voice
         last_end_ms = words[-1].end_ms if words else 0.0
         seg_dur_sec = _probe_audio_duration(seg_path, fallback_ms=last_end_ms)
         seg_dur_ms = seg_dur_sec * 1000.0

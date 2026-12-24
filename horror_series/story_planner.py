@@ -21,7 +21,16 @@ DEFAULT_STATE_FILE = HORROR_DIR / "published_stories.json"
 DEFAULT_MODEL = "gemini-4-hydrogen"
 FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
 
-DEFAULT_THEMES = [
+DEFAULT_THEMES_HI = [
+    "रात 2:14 बजे की आखिरी लोकल ट्रेन (Aakhri Local Train at 2:14 AM - empty Mumbai/Delhi metro coach with a silent passenger)",
+    "फ्लैट नंबर 404 का पुराना आईना (Apartment 404 Antique Mirror - reflection moves 2 seconds late)",
+    "नाइट गार्ड के 5 खौफनाक नियम (Night Guard's 5 Rules at an old museum after midnight)",
+    "सुने हाईवे पर सफेद साड़ी वाली औरत (NH-48 Foggy Highway Ghost asking for a lift at 3 AM)",
+    "लिफ्ट का गायब 13वां बटन (Office Tower Lift that stops at Basement -3 when you're alone)",
+    "हवेली का बंद तहखाना (Old Haveli Locked Basement where footsteps come from below the floor)",
+]
+
+DEFAULT_THEMES_EN = [
     "The Last Train at 2:14 AM (abandoned metro station)",
     "The Mirror in Apartment 4B (antique mirror that copies you differently)",
     "The Night Guard's CCTV Rulebook (museum with 5 strict rules)",
@@ -88,13 +97,20 @@ def _clean_spoken(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[`*_#]+", "", text)).strip()
 
 
-def _generate_series_arc(theme: str | None = None, total_parts: int = 4, completed_titles: list[str] | None = None) -> HorrorSeriesArc:
+def _generate_series_arc(
+    theme: str | None = None,
+    total_parts: int = 4,
+    completed_titles: list[str] | None = None,
+    language: str = "hi",
+) -> HorrorSeriesArc:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise EnvironmentError("GEMINI_API_KEY is not set.")
 
     total_parts = max(4, min(5, total_parts))
-    resolved_theme = theme or DEFAULT_THEMES[len(completed_titles or []) % len(DEFAULT_THEMES)]
+    lang = (language or os.getenv("HORROR_LANGUAGE", "hi")).strip().lower()
+    themes = DEFAULT_THEMES_HI if lang.startswith("hi") else DEFAULT_THEMES_EN
+    resolved_theme = theme or themes[len(completed_titles or []) % len(themes)]
     avoid = ", ".join(completed_titles or []) or "none"
 
     primary = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
@@ -106,17 +122,27 @@ def _generate_series_arc(theme: str | None = None, total_parts: int = 4, complet
             chain.append(m)
 
     client = genai.Client(api_key=api_key, http_options={"timeout": 90_000, "retry_options": {"attempts": 1}})
+    if lang.startswith("hi"):
+        lang_rules = f"""- LANGUAGE: Write `series_title`, `part_title`, `hook_line`, `scenes[].narration`, and `cliffhanger_cta` in **chilling, natural conversational HINDI (Devanagari script, e.g., "रात के ठीक दो बजकर चौदह मिनट पर...")**. Make it sound like a gripping viral Hindi horror podcast/reel — short punchy sentences, eerie atmosphere, creepy details, and shocking twists!
+- `youtube_title`: Punchy Hindi/Hinglish title <= 100 chars including `Part X/{total_parts}`, `#shorts`, and `#hindishorts`.
+- `youtube_description` & `instagram_caption`: Engaging Hindi/Hinglish hook + hashtags (`#hindishorts`, `#horrorstories`, `#bhoot`, `#kahani`, `#daravnikahani`, `#shorts`).
+- `image_prompt` and `art_style` / `character_bible`: Write these in ENGLISH so image generation models understand them cleanly."""
+    else:
+        lang_rules = f"""- LANGUAGE: Write narration, titles, and captions in chilling conversational English.
+- Every `youtube_title` MUST be under 100 chars, include `Part X/{total_parts}`, and include `#shorts`."""
+
     prompt = f"""Create a gripping, original {total_parts}-part HORROR CARTOON STORY SERIES for YouTube Shorts and Instagram Reels.
 
 Theme / Premise: {resolved_theme}
 Already used series (DO NOT repeat): {avoid}
 
 Rules:
+{lang_rules}
 - Each part MUST be 45-58 seconds (~75-100 spoken words across `hook_line` + `scenes` + `cliffhanger_cta`).
-- Parts 1 to {total_parts - 1} MUST end on a sharp cliffhanger ("Follow for Part X...").
+- Make every part genuinely suspenseful and intriguing: concrete creepy rules, sensory details (cold breath, ticking clock, whispering voice behind you, sudden silence), and unexpected twists!
+- Parts 1 to {total_parts - 1} MUST end on a sharp cliffhanger asking viewers to follow/subscribe for the next part.
 - Part {total_parts} MUST deliver a chilling twist ending & conclusion!
 - Keep it PG-13 / YouTube-safe spooky suspense (psychological horror, ghosts, eerie rules, creepy shadows — NO graphic gore or self-harm).
-- Every `youtube_title` MUST be under 100 chars, include `Part X/{total_parts}`, and include `#shorts`.
 - Every scene needs a vivid `image_prompt` matching the consistent `art_style` and `character_bible`.
 - Mix `voice_gender` between `"male"` and `"female"` across scenes (e.g., deep male narrator for dread/action, eerie female voice for whispers, warnings, or ghostly moments).
 """
@@ -163,6 +189,7 @@ def get_next_part(
     theme: str | None = None,
     total_parts: int = 4,
     persist_new_arc: bool = True,
+    language: str = "hi",
 ) -> tuple[HorrorSeriesArc, StoryPart]:
     """Return the active series + next unpublished part (creating a new 4-5 part arc if needed)."""
     state = load_state(state_file)
@@ -177,7 +204,12 @@ def get_next_part(
 
     # Start a brand-new 4-5 part series
     completed_titles = [c.get("series_title", "") for c in state.get("completed_series", [])]
-    arc = _generate_series_arc(theme=theme, total_parts=total_parts, completed_titles=completed_titles)
+    arc = _generate_series_arc(
+        theme=theme,
+        total_parts=total_parts,
+        completed_titles=completed_titles,
+        language=language,
+    )
     if persist_new_arc:
         state["active_series"] = {
             "arc": arc.model_dump(),

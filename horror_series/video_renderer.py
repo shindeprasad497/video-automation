@@ -42,7 +42,7 @@ def _build_horror_html(
         if not tok:
             continue
         bucket.append({"text": tok, "start_ms": w.start_ms, "end_ms": w.end_ms})
-        if len(bucket) >= 4 or tok.endswith((".", "!", "?", ";")):
+        if len(bucket) >= 4 or tok.endswith((".", "!", "?", ";", "।")):
             phrases.append({"start_ms": bucket[0]["start_ms"], "end_ms": bucket[-1]["end_ms"], "words": bucket})
             bucket = []
     if bucket:
@@ -67,9 +67,12 @@ def _build_horror_html(
     return f"""<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@600;800;900&display=swap" rel="stylesheet" />
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  html, body {{ width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden; background: #050408; color: #FFF; font-family: "Inter", "Segoe UI", sans-serif; }}
+  html, body {{ width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden; background: #050408; color: #FFF; font-family: "Noto Sans Devanagari", "Nirmala UI", "Inter", "Segoe UI", sans-serif; }}
   .stage {{ position: relative; width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden; }}
   .scene-img {{
     position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover;
