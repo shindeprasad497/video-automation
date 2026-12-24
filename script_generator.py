@@ -1,4 +1,4 @@
-"""Generate dynamic-length, interactive video scripts, visual beats, Java snippets, and SEO via Gemini."""
+"""Generate dynamic-length, interactive video scripts with varied themes & stage orders per topic."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from typing import Any, Literal
 from google import genai
 from pydantic import BaseModel, Field
 
+from themes import LAYOUT_STAGE_ORDERS, pick_default_theme
 from topic_picker import Topic
 
 logger = logging.getLogger(__name__)
@@ -23,29 +24,64 @@ DEFAULT_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
 MAX_DURATION_SECONDS = 120
 
 VideoFormat = Literal["quick_tip", "deep_dive", "quiz_qa", "trending"]
+ThemeId = Literal[
+    "java_amber",
+    "spring_emerald",
+    "ai_neon",
+    "system_blue",
+    "security_rose",
+    "cloud_teal",
+    "dsa_indigo",
+    "career_gold",
+]
+StoryLayout = Literal[
+    "standard_explainer",
+    "bug_hunt",
+    "vs_battle",
+    "architecture_flow",
+    "star_story",
+    "quiz_challenge",
+    "concept_only",
+]
 
-SYSTEM_INSTRUCTION = """You are a senior Java & Spring Boot educator creating highly interactive, retention-focused vertical videos for YouTube Shorts and Instagram Reels.
+SYSTEM_INSTRUCTION = """You are a senior Java & Spring Boot educator creating UNIQUE, interactive vertical videos for YouTube Shorts and Instagram Reels.
 
-Duration & Format Flexibility (STRICTLY <= 120 seconds, NEVER pad unnecessarily):
-- Choose the ideal length naturally based on topic complexity:
-  - `quick_tip` (35-50s, ~60-85 spoken words): single gotcha, keyword, or fast interview trick.
-  - `deep_dive` (65-100s, ~115-175 spoken words): internals, architecture, concurrency, Spring, or system design.
-  - `quiz_qa` (45-75s, ~80-130 spoken words): interactive interview Q&A challenge with A/B/C choices + reveal + explanation.
-  - `trending` (50-90s, ~90-155 spoken words): modern/trending Java 25-27, Virtual Threads, Spring Boot 4, Spring AI 2.0, MCP.
-- Hard ceiling: NEVER exceed 190 total spoken words (videos must stay under 2 minutes).
+CRITICAL VARIETY RULE — Every video MUST feel different based on what the topic demands:
+1. Pick the best `theme_id`:
+   - `java_amber` (Core Java, JDK, Collections, Streams)
+   - `spring_emerald` (Spring Core, Boot 3/4, Security, Batch, Annotations)
+   - `ai_neon` (Spring AI, Agentic AI, Gen AI, Vector DBs, MCP/A2A)
+   - `system_blue` (System Design, Kafka, Distributed Systems, Databases, Redis)
+   - `security_rose` (Spot the Bug, OWASP, Incidents, Pitfalls)
+   - `cloud_teal` (AWS, Docker, Kubernetes, Linux, Networking, HTTP/3)
+   - `dsa_indigo` (DSA internals, Trees, Graphs, Heaps, Sorting, Coding)
+   - `career_gold` (Behavioral STAR, Leadership, ADRs, SOLID, Design Patterns)
+2. Pick the best `story_layout` (determines the visual stage order!):
+   - `bug_hunt` (opens STRAIGHT on buggy code -> Quick Quiz guess -> Bug vs Fix -> Why!) — use for traps & Spot the Bug!
+   - `vs_battle` (Hook -> VS Comparison card -> Decision flow -> Code -> CTA) — use for "A vs B" topics!
+   - `architecture_flow` (Hook -> Architecture Flow & Steps -> Failure/Scale Fix -> Code/Config -> CTA) — use for System Design / Kafka / AWS / RAG!
+   - `star_story` (Hook -> 4-step STAR/Incident Timeline -> Junior vs Senior framing -> CTA, NO forced code box!) — use for Behavioral, Leadership, Post-Mortems!
+   - `quiz_challenge` (Hook -> Interactive A/B/C Quiz -> Code Proof -> Concept -> Pro Tip -> CTA)!
+   - `concept_only` (Hook -> Flow/Concept -> Pro Tip -> CTA, NO forced code box!) — use for conceptual/process notes!
+   - `standard_explainer` (Hook -> Concept -> Code -> Pro Tip -> CTA) — use for classic code tutorials!
+3. Duration & Format (STRICTLY <= 120s, ~190 words max, NEVER pad!):
+   - `quick_tip` (35-50s, ~60-85 words)
+   - `deep_dive` (65-100s, ~115-175 words)
+   - `quiz_qa` (45-75s, ~80-130 words)
+   - `trending` (50-90s, ~90-155 words)
 
-Style & Interactivity Rules:
-- Calm, clear, authoritative Indian-English educator tone — conversational, zero cringe hype.
-- Technically accurate for Java 21 / Java 25 LTS & Spring Boot.
-- Do NOT write markdown symbols (*, #, backticks), emojis, or stage directions inside spoken narration fields.
-- Populate rich visual elements so the screen is ALIVE from second 0 (never an empty screen!):
-  - `flow_nodes`: 3-4 short labels (2-3 words each) showing the mental flow diagram (e.g. ["Source .java", "javac", "Bytecode", "JVM"]).
-  - `concept_steps`: 3 short visual cards (short title + concise <= 10-word detail) displayed during Core Concept.
-  - `comparison`: crisp "Common Trap" vs "Senior Answer" contrast displayed during Pro Tip.
-  - `quiz`: REQUIRED when `format_type == 'quiz_qa'`, optional otherwise (3 concise A/B/C options, 0-based `correct_index`, short explanation).
-- Keep `code_snippet` compact, syntactically valid, <= 16 lines, <= 50 chars/line, no markdown fences.
-- Ensure `youtube_title` is STRICTLY under 100 characters and contains `#shorts`.
-- Provide 10 to 12 high-reach Java/Spring/coding hashtags (each starting with `#`, no spaces).
+Style Rules:
+- Calm, clear, authoritative Indian-English educator tone — use the note's everyday analogy & real-world use case naturally!
+- NO markdown symbols (*, #, backticks), emojis, or stage directions inside spoken narration fields.
+- Populate rich visual elements:
+  - `flow_nodes`: 3-4 short labels (2-3 words each).
+  - `concept_steps`: 3 concise cards (`label` + `detail`).
+  - `timeline_steps`: 4 concise cards (for `star_story`, e.g., `S - Situation`, `T - Task`, `A - Action`, `R - Result` or `Symptom`, `Root Cause`, `Fix`, `Metric`).
+  - `comparison`: crisp contrast card (for `vs_battle`, make `bad_label` = Option A name & `good_label` = Option B name!; otherwise `Common Trap` vs `Senior Answer`).
+  - `quiz`: REQUIRED when `story_layout` is `bug_hunt` or `quiz_challenge` (or `format_type == 'quiz_qa'`).
+- Keep `code_snippet` clean, valid Java/YAML/SQL, <= 16 lines, <= 50 chars/line, no fences.
+- Ensure `youtube_title` is STRICTLY under 100 chars and includes `#shorts`.
+- Provide 10 to 12 high-reach hashtags.
 """
 
 
@@ -55,10 +91,10 @@ class ConceptStep(BaseModel):
 
 
 class ComparisonCard(BaseModel):
-    bad_label: str = Field(description="Short label like 'Common Trap' or 'Avoid'.")
-    bad_text: str = Field(description="Short mistake/anti-pattern (max 12 words).")
-    good_label: str = Field(description="Short label like 'Senior Answer' or 'Better'.")
-    good_text: str = Field(description="Short production-grade best practice (max 12 words).")
+    bad_label: str = Field(description="Short label like 'Common Trap', 'Avoid', or Option A name for vs_battle.")
+    bad_text: str = Field(description="Short text (max 12 words).")
+    good_label: str = Field(description="Short label like 'Senior Answer', 'Better', or Option B name for vs_battle.")
+    good_text: str = Field(description="Short text (max 12 words).")
 
 
 class QuizBlock(BaseModel):
@@ -71,99 +107,90 @@ class QuizBlock(BaseModel):
 class VideoScript(BaseModel):
     """Structured output schema returned by Gemini."""
 
-    format_type: VideoFormat = Field(
-        description="Best format for this topic: quick_tip, deep_dive, quiz_qa, or trending."
+    format_type: VideoFormat = Field(description="quick_tip, deep_dive, quiz_qa, or trending.")
+    theme_id: ThemeId = Field(description="Visual color theme matching the topic domain.")
+    story_layout: StoryLayout = Field(
+        description="Stage sequence layout matching topic demand: standard_explainer, bug_hunt, vs_battle, architecture_flow, star_story, quiz_challenge, or concept_only."
     )
-    topic_badge: str = Field(
-        description="Short uppercase category pill (2-3 words), e.g. 'JAVA CONCURRENCY', 'SPRING AI 2.0', 'JVM TUNING'."
+    topic_badge: str = Field(description="Short uppercase category pill (2-3 words).")
+    hook: str = Field(description="Spoken hook (first 5-8s). Include relatable analogy or sharp question.")
+    hook_callout: str = Field(description="Short punchy on-screen hook line (max 8 words).")
+    core_concept: str = Field(description="Spoken core concept / analogy explanation.")
+    flow_nodes: list[str] = Field(description="3 to 4 short labels (max 3 words each) for flow diagram.")
+    concept_steps: list[ConceptStep] = Field(description="3 concise visual takeaway cards.")
+    timeline_steps: list[ConceptStep] = Field(
+        default_factory=list,
+        description="4 timeline steps (used for star_story: S/T/A/R or Symptom/RCA/Fix/Result).",
     )
-    hook: str = Field(
-        description="Spoken hook (first 5-8s). Pose a sharp question, myth-buster, or challenge."
-    )
-    hook_callout: str = Field(
-        description="Short punchy on-screen hook stat or question line (max 8 words) animated immediately at 0:00."
-    )
-    core_concept: str = Field(
-        description="Spoken core concept explanation."
-    )
-    flow_nodes: list[str] = Field(
-        description="3 to 4 short labels (max 3 words each) for an animated left-to-right flow diagram."
-    )
-    concept_steps: list[ConceptStep] = Field(
-        description="3 concise visual takeaway cards revealed sequentially during Core Concept."
-    )
-    code_walkthrough: str = Field(
-        description="Spoken walkthrough explaining what the on-screen Java code does."
-    )
-    pro_tip: str = Field(
-        description="Spoken senior interview tip, gotcha, or trade-off."
-    )
-    comparison: ComparisonCard = Field(
-        description="Visual Trap vs Senior Answer card shown during Pro Tip."
-    )
-    quiz: QuizBlock | None = Field(
-        default=None,
-        description="Optional interactive Q&A quiz block (required for quiz_qa format).",
-    )
-    cta: str = Field(
-        description="Spoken call to action (ask viewers to comment their answer or save/follow)."
-    )
-    full_script: str = Field(
-        description="Exact concatenation of hook, core_concept, code_walkthrough, pro_tip, and cta (max 190 words)."
-    )
-    code_filename: str = Field(
-        description="Realistic Java filename shown in the IDE tab, e.g. 'VirtualThreadDemo.java'."
-    )
-    code_snippet: str = Field(
-        description="Clean, valid Java snippet for on-screen display. Max 16 lines, max 50 chars per line, no fences."
-    )
-    highlight_lines: list[int] = Field(
-        description="1-based line numbers in code_snippet to glow-highlight (1 to 4 lines)."
-    )
-    cover_headline: str = Field(
-        description="Bold thumbnail headline (3-6 words max, high contrast, no hashtags)."
-    )
-    cover_subtext: str = Field(
-        description="Short subtitle for thumbnail (max 70 chars)."
-    )
-    youtube_title: str = Field(
-        description="SEO-optimized YouTube Shorts title strictly under 100 characters, MUST include '#shorts'."
-    )
-    youtube_description: str = Field(
-        description="SEO-optimized YouTube description with summary, timestamps, and hashtags."
-    )
-    instagram_caption: str = Field(
-        description="Engaging Instagram Reels caption with quick takeaways, question prompt, and hashtags."
-    )
-    hashtags: list[str] = Field(
-        description="Exactly 10 to 12 high-reach Java/Spring/coding hashtags, each starting with '#'."
-    )
-    estimated_seconds: int = Field(
-        description="Estimated spoken duration in seconds (35 to 115, strictly <= 120)."
-    )
+    code_walkthrough: str = Field(description="Spoken walkthrough of the code snippet (short if concept_only/star_story).")
+    pro_tip: str = Field(description="Spoken senior tip, comparison insight, or production lesson.")
+    comparison: ComparisonCard = Field(description="Split contrast card (Trap vs Senior, or Option A vs Option B).")
+    quiz: QuizBlock | None = Field(default=None, description="Interactive A/B/C quiz (required for bug_hunt & quiz_challenge).")
+    cta: str = Field(description="Spoken CTA (comment answer / save / follow).")
+    full_script: str = Field(description="Full spoken narration concatenated in story_layout order (max 190 words).")
+    code_filename: str = Field(description="Realistic filename shown in IDE tab, e.g. 'VirtualThreadDemo.java'.")
+    code_snippet: str = Field(description="Compact code/config snippet (<=16 lines, <=50 chars/line, no fences).")
+    highlight_lines: list[int] = Field(description="1-based key lines to glow-highlight (1 to 4 lines).")
+    cover_headline: str = Field(description="Bold thumbnail headline (3-6 words max).")
+    cover_subtext: str = Field(description="Short subtitle for thumbnail (max 70 chars).")
+    youtube_title: str = Field(description="SEO title strictly under 100 chars, MUST include '#shorts'.")
+    youtube_description: str = Field(description="SEO YouTube description with summary and hashtags.")
+    instagram_caption: str = Field(description="Engaging Instagram Reels caption with takeaways and hashtags.")
+    hashtags: list[str] = Field(description="10 to 12 high-reach hashtags, each starting with '#'.")
+    estimated_seconds: int = Field(description="Estimated spoken duration in seconds (35 to 115, strictly <= 120).")
+
+    def stage_order(self) -> list[str]:
+        return list(LAYOUT_STAGE_ORDERS.get(self.story_layout, LAYOUT_STAGE_ORDERS["standard_explainer"]))
 
     def segment_list(self) -> list[tuple[str, str]]:
-        segments = [
-            ("HOOK", self.hook.strip()),
-            ("CORE CONCEPT", self.core_concept.strip()),
-            ("CODE EXAMPLE", self.code_walkthrough.strip()),
-        ]
-        if self.quiz and self.format_type == "quiz_qa":
-            segments.append(("QUICK QUIZ", f"{self.quiz.question} {self.quiz.explanation}".strip()))
-        segments.append(("PRO TIP", self.pro_tip.strip()))
-        segments.append(("FOLLOW", self.cta.strip()))
-        return [(k, v) for k, v in segments if v]
+        """Return spoken (STAGE_LABEL, narration_text) tuples in this video's unique story_layout order."""
+        quiz_text = ""
+        if self.quiz:
+            quiz_text = _clean_spoken(
+                f"Quick quiz: {self.quiz.question} {' '.join(self.quiz.options)} "
+                f"The right answer is: {self.quiz.explanation}"
+            )
+        timeline_text = ""
+        if self.timeline_steps:
+            timeline_text = _clean_spoken(
+                " ".join(f"{s.label}: {s.detail}." for s in self.timeline_steps[:4])
+            )
+
+        content_map: dict[str, str] = {
+            "HOOK": self.hook.strip(),
+            "CORE CONCEPT": self.core_concept.strip(),
+            "CODE EXAMPLE": self.code_walkthrough.strip(),
+            "QUICK QUIZ": quiz_text or self.pro_tip.strip(),
+            "TIMELINE": timeline_text or self.core_concept.strip(),
+            "PRO TIP": self.pro_tip.strip(),
+            "FOLLOW": self.cta.strip(),
+        }
+
+        ordered: list[tuple[str, str]] = []
+        for stage in self.stage_order():
+            text = content_map.get(stage, "").strip()
+            if stage == "QUICK QUIZ" and not self.quiz:
+                continue
+            if text:
+                ordered.append((stage, text))
+        return ordered
 
 
-def format_duration_badge(seconds: float, format_type: str = "deep_dive") -> str:
-    """Build dynamic pill badge text matching actual audio length and video format."""
+def format_duration_badge(seconds: float, format_type: str = "deep_dive", story_layout: str = "standard_explainer") -> str:
     prefix_map = {
-        "quick_tip": "QUICK TIP",
-        "deep_dive": "JAVA INTERVIEW",
-        "quiz_qa": "JAVA QUIZ",
-        "trending": "TRENDING JAVA",
+        "bug_hunt": "SPOT THE BUG",
+        "vs_battle": "VS BATTLE",
+        "architecture_flow": "SYSTEM FLOW",
+        "star_story": "SENIOR STORY",
+        "quiz_challenge": "JAVA QUIZ",
     }
-    prefix = prefix_map.get(format_type, "JAVA INTERVIEW")
+    fallback_map = {
+        "quick_tip": "QUICK TIP",
+        "deep_dive": "DEEP DIVE",
+        "quiz_qa": "INTERVIEW QUIZ",
+        "trending": "TRENDING",
+    }
+    prefix = prefix_map.get(story_layout) or fallback_map.get(format_type, "JAVA INTERVIEW")
     sec = max(1, int(round(seconds)))
     if sec < 60:
         return f"{prefix} • {sec}S"
@@ -191,7 +218,7 @@ def _normalize_code(code: str, max_lines: int = 16, max_chars: int = 54) -> str:
     return "\n".join(cleaned)
 
 
-def _postprocess_script(script: VideoScript) -> VideoScript:
+def _postprocess_script(script: VideoScript, source_file: str = "") -> VideoScript:
     script.topic_badge = script.topic_badge.strip().upper()[:28] or "JAVA INTERVIEW"
     script.hook = _clean_spoken(script.hook)
     script.hook_callout = _clean_spoken(script.hook_callout)[:56] or script.cover_headline
@@ -200,15 +227,25 @@ def _postprocess_script(script: VideoScript) -> VideoScript:
     script.pro_tip = _clean_spoken(script.pro_tip)
     script.cta = _clean_spoken(script.cta)
 
-    # Guarantee flow nodes & concept steps are compact and never empty
+    # Ensure sensible fallback theme if empty/unrecognized
+    if not script.theme_id:
+        script.theme_id = pick_default_theme(source_file)  # type: ignore[assignment]
+
     script.flow_nodes = [_clean_spoken(n)[:22] for n in script.flow_nodes if n.strip()][:4]
     if len(script.flow_nodes) < 2:
-        script.flow_nodes = ["Input", "Process", "Result"]
+        script.flow_nodes = ["Input", "Process", "Output"]
 
     script.concept_steps = script.concept_steps[:3]
     if not script.concept_steps:
-        script.concept_steps = [
-            ConceptStep(label="Core Idea", detail=script.cover_subtext[:55]),
+        script.concept_steps = [ConceptStep(label="Core Idea", detail=script.cover_subtext[:55])]
+
+    script.timeline_steps = script.timeline_steps[:4]
+    if script.story_layout == "star_story" and len(script.timeline_steps) < 3:
+        script.timeline_steps = [
+            ConceptStep(label="S — Situation", detail=script.hook_callout[:48]),
+            ConceptStep(label="T — Task", detail=script.concept_steps[0].detail),
+            ConceptStep(label="A — Action", detail=script.comparison.good_text[:48]),
+            ConceptStep(label="R — Result", detail=script.cover_subtext[:48]),
         ]
 
     if script.quiz:
@@ -218,18 +255,17 @@ def _postprocess_script(script: VideoScript) -> VideoScript:
         else:
             script.quiz.correct_index = max(0, min(2, int(script.quiz.correct_index)))
 
-    # Rebuild full_script cleanly so spoken audio matches segments 1:1
-    parts = [script.hook, script.core_concept, script.code_walkthrough]
-    if script.quiz and script.format_type == "quiz_qa":
-        quiz_line = f"Quick quiz: {script.quiz.question} " + " ".join(script.quiz.options)
-        parts.append(_clean_spoken(quiz_line))
-    parts.extend([script.pro_tip, script.cta])
-    script.full_script = " ".join(p for p in parts if p)
+    # If bug_hunt/quiz_challenge lacks a quiz, degrade smoothly to standard_explainer
+    if script.story_layout in ("bug_hunt", "quiz_challenge") and not script.quiz:
+        script.story_layout = "standard_explainer"
 
-    # Guardrail: keep narration strictly under ~2 minutes (~195 words at -5% pace -> ~111s)
+    # Rebuild full_script EXACTLY in story_layout order so audio matches visual transitions 1:1!
+    segments = script.segment_list()
+    script.full_script = " ".join(text for _, text in segments if text)
+
     words = script.full_script.split()
     if len(words) > 195:
-        logger.warning("Generated script had %d words; trimming pro_tip/walkthrough context slightly.", len(words))
+        logger.warning("Generated script had %d words; trimming cleanly to 195 words.", len(words))
         script.full_script = " ".join(words[:195])
 
     script.code_snippet = _normalize_code(script.code_snippet)
@@ -238,11 +274,10 @@ def _postprocess_script(script: VideoScript) -> VideoScript:
     if not script.highlight_lines:
         script.highlight_lines = [min(2, line_count)]
 
-    if not script.code_filename.endswith(".java"):
+    if not any(script.code_filename.endswith(ext) for ext in (".java", ".yml", ".yaml", ".sql", ".xml", ".properties")):
         base = re.sub(r"[^a-zA-Z0-9]", "", script.code_filename) or "InterviewDemo"
         script.code_filename = f"{base}.java"
 
-    # Enforce YouTube Shorts title constraints (<= 100 chars and contains #shorts)
     title = script.youtube_title.strip()
     if "#shorts" not in title.lower():
         title = f"{title} #shorts"
@@ -252,7 +287,6 @@ def _postprocess_script(script: VideoScript) -> VideoScript:
         title = base[: 100 - len(suffix)].rstrip(" :-|") + suffix
     script.youtube_title = title
 
-    # Normalize 10-12 hashtags
     tags: list[str] = []
     seen: set[str] = set()
     for tag in script.hashtags:
@@ -264,18 +298,9 @@ def _postprocess_script(script: VideoScript) -> VideoScript:
             seen.add(formatted.lower())
             tags.append(formatted)
     fallback_tags = [
-        "#Java",
-        "#JavaInterview",
-        "#SpringBoot",
-        "#BackendDeveloper",
-        "#SoftwareEngineering",
-        "#CodingInterview",
-        "#JavaDeveloper",
-        "#LearnJava",
-        "#SystemDesign",
-        "#Programming",
-        "#TechShorts",
-        "#Shorts",
+        "#Java", "#JavaInterview", "#SpringBoot", "#BackendDeveloper",
+        "#SoftwareEngineering", "#CodingInterview", "#SystemDesign",
+        "#JavaDeveloper", "#TechShorts", "#Programming", "#Shorts", "#AI",
     ]
     for fb in fallback_tags:
         if len(tags) >= 10:
@@ -286,43 +311,39 @@ def _postprocess_script(script: VideoScript) -> VideoScript:
     script.hashtags = tags[:12]
 
     word_count = len(script.full_script.split())
-    # Measured empirically with en-IN-NeerjaNeural at -5% rate (~1.75 words/sec incl. pauses)
     script.estimated_seconds = max(30, min(MAX_DURATION_SECONDS, round(word_count / 1.75)))
     return script
 
 
 def build_prompt(topic: Topic, mode: str = "auto") -> str:
+    default_theme = pick_default_theme(topic.source_file)
     mode_instructions = {
         "auto": (
-            "Choose the BEST `format_type` for this topic (`quick_tip` 35-50s, `deep_dive` 65-100s, "
-            "`quiz_qa` 45-75s, or `trending` 50-90s). Match depth naturally — never exceed 190 words / 2 minutes."
+            f"Choose the BEST `story_layout` and `format_type` for this specific topic so it feels unique "
+            f"(not copy-pasted!). Suggested theme_id: `{default_theme}` (you may pick another if it fits better). "
+            f"Total narration <= 190 words / <= 2 minutes."
         ),
         "standard": (
-            "Use `format_type` = `quick_tip` (if simple, 60-85 words) or `deep_dive` (if complex, 115-165 words)."
+            f"Suggested theme_id: `{default_theme}`. Choose the most fitting `story_layout` "
+            f"(`standard_explainer`, `architecture_flow`, `vs_battle`, `star_story`, or `concept_only`)."
         ),
         "quiz_qa": (
-            "Use `format_type` = `quiz_qa`. Make it an engaging interactive Q&A challenge! Populate `quiz` with "
-            "a tricky interview question, 3 concise options (`A) ...`, `B) ...`, `C) ...`), `correct_index`, and a crisp explanation. "
-            "Invite viewers to pause/comment their guess before revealing the answer. Keep total under 145 words."
+            f"Suggested theme_id: `{default_theme}`. Use `format_type` = `quiz_qa` and `story_layout` = "
+            f"`bug_hunt` (if code trap) or `quiz_challenge`. MUST populate `quiz` with 3 A/B/C choices."
         ),
         "trending": (
-            "Use `format_type` = `trending`. Connect this topic to what interviewers ask right now in modern Java 25 LTS / "
-            "Spring Boot 4 / Spring AI / cloud-native backends. Keep total 95-155 words."
+            f"Suggested theme_id: `{default_theme}`. Use `format_type` = `trending` and pick `architecture_flow`, "
+            f"`vs_battle`, or `standard_explainer` matching the topic. Connect to modern Java 25 / Spring Boot 4 / AI."
         ),
     }
     directive = mode_instructions.get(mode, mode_instructions["auto"])
 
-    return f"""Convert the following Java interview note from module "{topic.module_title}" ({topic.source_file}) into an interactive vertical video script (max 2 minutes, NOT locked to 60s), rich on-screen visual beats, Java code snippet, and SEO package.
+    return f"""Convert this interview note from module "{topic.module_title}" ({topic.source_file}) into a DISTINCT, interactive vertical video (<= 2 minutes, NOT locked to 60s).
 
-FORMAT & LENGTH DIRECTIVE:
+DIRECTION:
 {directive}
 
-VISUAL INTERACTIVITY RULES (make every second alive!):
-- `hook_callout`: punchy 3-8 word on-screen visual hook displayed at 0:00.
-- `flow_nodes`: 3-4 short labels (2-3 words each) for an animated flow diagram during Core Concept.
-- `concept_steps`: 3 concise visual cards (`label` + `detail`) revealed one-by-one.
-- `comparison`: crisp `bad_label`/`bad_text` vs `good_label`/`good_text` shown during Pro Tip.
-- `code_snippet`: clean, valid Java (max 16 lines, max 50 chars/line) + 1-4 `highlight_lines`.
+Make sure to weave in any Simple Explanation / everyday analogy and Real-World Use Case from the note!
 
 SOURCE NOTE:
 {topic.raw_excerpt}
@@ -336,20 +357,13 @@ def generate_script(
     model: str | None = None,
     max_retries: int = 3,
 ) -> VideoScript:
-    """Call Gemini Interactions API with structured JSON output and automatic model fallback."""
     resolved_key = api_key or os.getenv("GEMINI_API_KEY")
     if not resolved_key:
-        raise EnvironmentError(
-            "GEMINI_API_KEY is not set. Add it to .env or GitHub Secrets."
-        )
+        raise EnvironmentError("GEMINI_API_KEY is not set. Add it to .env or GitHub Secrets.")
 
     resolved_model = model or os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
     if resolved_model.startswith("gemini-2.5"):
-        logger.warning(
-            "Model '%s' is deprecated; substituting '%s'.",
-            resolved_model,
-            DEFAULT_GEMINI_MODEL,
-        )
+        logger.warning("Model '%s' is deprecated; substituting '%s'.", resolved_model, DEFAULT_GEMINI_MODEL)
         resolved_model = DEFAULT_GEMINI_MODEL
 
     env_fallbacks = os.getenv("GEMINI_FALLBACK_MODELS", "")
@@ -363,7 +377,6 @@ def generate_script(
         if candidate not in model_chain:
             model_chain.append(candidate)
 
-    # Disable long internal SDK retry loops so we fail over promptly on 503 spikes
     client = genai.Client(
         api_key=resolved_key,
         http_options={"timeout": 60_000, "retry_options": {"attempts": 1}},
@@ -398,15 +411,15 @@ def generate_script(
                     raise ValueError("Gemini returned empty output_text")
 
                 script = VideoScript.model_validate_json(raw_json)
-                script = _postprocess_script(script)
+                script = _postprocess_script(script, source_file=topic.source_file)
                 logger.info(
-                    "Script ready (%s, format=%s): %d words (~%ds), code=%d lines, title=%r",
+                    "Script ready (%s, theme=%s, layout=%s, format=%s): %d words (~%ds)",
                     candidate_model,
+                    script.theme_id,
+                    script.story_layout,
                     script.format_type,
                     len(script.full_script.split()),
                     script.estimated_seconds,
-                    len(script.code_snippet.splitlines()),
-                    script.youtube_title,
                 )
                 return script
             except Exception as exc:
@@ -423,13 +436,10 @@ def generate_script(
 
 
 def format_seo_text(script: VideoScript, topic: Topic) -> str:
-    """Create a human-readable SEO metadata file without duplicating hashtags."""
     hashtags_line = " ".join(script.hashtags)
-
     yt_desc = script.youtube_description.strip()
     if hashtags_line and "#" not in yt_desc:
         yt_desc = f"{yt_desc}\n\n{hashtags_line}"
-
     ig_cap = script.instagram_caption.strip()
     if hashtags_line and "#" not in ig_cap:
         ig_cap = f"{ig_cap}\n\n{hashtags_line}"
@@ -437,8 +447,8 @@ def format_seo_text(script: VideoScript, topic: Topic) -> str:
     lines = [
         f"TOPIC ID: {topic.topic_id}",
         f"SOURCE FILE: {topic.source_file}",
-        f"MODULE: {topic.module_title}",
-        f"FORMAT: {script.format_type}",
+        f"FORMAT: {script.format_type} | LAYOUT: {script.story_layout} | THEME: {script.theme_id}",
+        f"STAGE ORDER: {' -> '.join(label for label, _ in script.segment_list())}",
         f"QUESTION: {topic.question}",
         f"ESTIMATED DURATION: {script.estimated_seconds}s ({len(script.full_script.split())} words)",
         "",
@@ -465,20 +475,17 @@ def format_seo_text(script: VideoScript, topic: Topic) -> str:
         f"Subtext:  {script.cover_subtext}",
         "",
         "=" * 70,
-        "SPOKEN SCRIPT",
+        "SPOKEN SCRIPT (in story_layout order)",
         "=" * 70,
     ]
     for label, text in script.segment_list():
         lines.append(f"[{label}] {text}")
-    lines.extend(
-        [
-            "",
-            "=" * 70,
-            f"FLOW NODES: {' -> '.join(script.flow_nodes)}",
-            f"CODE SNIPPET ({script.code_filename}) | Highlight lines: {script.highlight_lines}",
-            "=" * 70,
-            script.code_snippet,
-            "",
-        ]
-    )
+    lines.extend([
+        "",
+        "=" * 70,
+        f"CODE SNIPPET ({script.code_filename}) | Highlight lines: {script.highlight_lines}",
+        "=" * 70,
+        script.code_snippet,
+        "",
+    ])
     return "\n".join(lines)

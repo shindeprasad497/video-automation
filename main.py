@@ -127,11 +127,11 @@ def run_pipeline(args: argparse.Namespace) -> int:
     # 4. Render 1080x1920 high-contrast cover JPG with dynamic format/duration pill
     t0 = time.monotonic()
     cover_path = run_dir / "cover.jpg"
-    badge_text = format_duration_badge(min(120.0, voiceover.duration_sec), script.format_type)
+    badge_text = format_duration_badge(min(120.0, voiceover.duration_sec), script.format_type, script.story_layout)
     generate_cover(script, cover_path, badge_text=badge_text)
-    logger.info("[4/6] Cover image generated in %.2fs (%s) -> %s", time.monotonic() - t0, badge_text, cover_path.name)
+    logger.info("[4/6] Cover image generated in %.2fs (%s, theme=%s) -> %s", time.monotonic() - t0, badge_text, script.theme_id, cover_path.name)
 
-    # 5. Render animated 1080x1920 dark-IDE MP4 synced to voiceover
+    # 5. Render animated 1080x1920 dynamic-theme MP4 synced to voiceover
     t0 = time.monotonic()
     video_path = run_dir / "video.mp4"
     render_video(script, voiceover, video_path, fps=args.fps)
@@ -141,6 +141,9 @@ def run_pipeline(args: argparse.Namespace) -> int:
         "topic_id": topic.topic_id,
         "source_file": topic.source_file,
         "question": topic.question,
+        "format_type": script.format_type,
+        "story_layout": script.story_layout,
+        "theme_id": script.theme_id,
         "youtube_title": script.youtube_title,
         "duration_sec": round(voiceover.duration_sec, 2),
         "video_path": str(video_path),

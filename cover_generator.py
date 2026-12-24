@@ -13,6 +13,7 @@ from pygments.formatters import HtmlFormatter
 from pygments.lexers import JavaLexer
 
 from script_generator import VideoScript
+from themes import get_theme, pattern_css
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,8 @@ def _headline_font_size(headline: str) -> int:
 
 
 def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str | None = None) -> str:
+    theme = get_theme(script.theme_id)
+    bg_pat_css = pattern_css(theme.pattern)
     highlighted_code, pygments_css = _highlight_java(script.code_snippet)
     headline = html.escape(script.cover_headline.strip())
     subtext = html.escape(script.cover_subtext.strip())
@@ -62,7 +65,7 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
     width: {WIDTH}px;
     height: {HEIGHT}px;
     overflow: hidden;
-    background: #0D1117;
+    background: {theme.bg};
     color: #F0F6FC;
     font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   }}
@@ -71,10 +74,9 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
     width: {WIDTH}px;
     height: {HEIGHT}px;
     background:
-      radial-gradient(circle at 18% 16%, rgba(245, 158, 11, 0.24), transparent 44%),
-      radial-gradient(circle at 86% 78%, rgba(56, 189, 248, 0.22), transparent 46%),
-      radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.14), transparent 52%),
-      #0D1117;
+      radial-gradient(circle at 18% 16%, {theme.orb_a}, transparent 44%),
+      radial-gradient(circle at 86% 78%, {theme.orb_b}, transparent 46%),
+      {theme.bg};
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -83,20 +85,17 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
   .grid {{
     position: absolute;
     inset: 0;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 64px 64px;
+    {bg_pat_css}
     pointer-events: none;
   }}
   .frame-border {{
     position: absolute;
     inset: 28px;
     border-radius: 36px;
-    border: 2px solid rgba(245, 158, 11, 0.34);
+    border: 2px solid {theme.primary}55;
     box-shadow:
-      inset 0 0 80px rgba(56, 189, 248, 0.08),
-      0 0 42px rgba(245, 158, 11, 0.14);
+      inset 0 0 80px {theme.secondary}18,
+      0 0 42px {theme.primary}24;
     pointer-events: none;
   }}
   .code-bg {{
@@ -111,7 +110,7 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
     overflow: hidden;
     border-radius: 26px;
     border: 1px solid rgba(148, 163, 184, 0.28);
-    background: #161B22;
+    background: {theme.panel};
     padding: 36px 40px;
   }}
   .code-bg .highlight, .code-bg pre {{
@@ -136,20 +135,20 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
     gap: 12px;
     padding: 16px 32px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #F59E0B, #FBBF24);
-    color: #0D1117;
+    background: linear-gradient(135deg, {theme.primary}, {theme.secondary});
+    color: {theme.badge_fg};
     font-size: 29px;
     font-weight: 900;
     letter-spacing: 2px;
     text-transform: uppercase;
-    box-shadow: 0 12px 36px rgba(245, 158, 11, 0.42);
+    box-shadow: 0 12px 36px {theme.primary}66;
   }}
   .pill-topic {{
     padding: 14px 26px;
     border-radius: 999px;
-    background: rgba(56, 189, 248, 0.14);
-    border: 1.5px solid rgba(56, 189, 248, 0.5);
-    color: #7DD3FC;
+    background: {theme.secondary}22;
+    border: 1.5px solid {theme.secondary}88;
+    color: {theme.text_accent};
     font-size: 24px;
     font-weight: 700;
     letter-spacing: 1.5px;
@@ -167,8 +166,8 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
     width: 140px;
     height: 10px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #F59E0B, #38BDF8);
-    box-shadow: 0 0 24px rgba(245, 158, 11, 0.65);
+    background: linear-gradient(90deg, {theme.primary}, {theme.secondary});
+    box-shadow: 0 0 24px {theme.primary}AA;
   }}
   .headline {{
     font-size: {title_px}px;
@@ -198,8 +197,8 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
     gap: 12px;
     padding: 14px 26px;
     border-radius: 16px;
-    background: rgba(22, 27, 34, 0.92);
-    border: 1.5px solid rgba(148, 163, 184, 0.32);
+    background: {theme.panel};
+    border: 1.5px solid {theme.primary}55;
     color: #E2E8F0;
     font-family: "JetBrains Mono", "Consolas", "DejaVu Sans Mono", monospace;
     font-size: 26px;
@@ -209,8 +208,8 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: #F59E0B;
-    box-shadow: 0 0 14px rgba(245, 158, 11, 0.9);
+    background: {theme.primary};
+    box-shadow: 0 0 14px {theme.primary};
   }}
   .footer {{
     position: relative;
@@ -231,7 +230,7 @@ def build_cover_html(script: VideoScript, channel_handle: str, badge_text: str |
   .swipe {{
     font-size: 25px;
     font-weight: 700;
-    color: #FBBF24;
+    color: {theme.primary};
     letter-spacing: 1px;
   }}
 </style>
