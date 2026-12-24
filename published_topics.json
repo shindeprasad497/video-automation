@@ -18,6 +18,15 @@
       "youtube_video_id": "YL4sDdWOe0k",
       "instagram_media_id": null,
       "published_at": "2026-12-24T06:33:16.960420+00:00"
+    },
+    {
+      "topic_id": "ai-engineering/02_Agentic_AI_and_GenAI_Engineering.md::q1-what-is-the-difference-between-a-standard-llm-wrapper-a-workf",
+      "source_file": "ai-engineering/02_Agentic_AI_and_GenAI_Engineering.md",
+      "question": "Q1. What is the difference between a standard LLM wrapper, a Workflow, and an Autonomous Agent?",
+      "title": "LLM Wrapper vs Workflow vs Autonomous Agent Explained #shorts",
+      "youtube_video_id": "h0y1WYl52r4",
+      "instagram_media_id": null,
+      "published_at": "2026-12-24T08:48:41.134817+00:00"
     }
   ]
 }
