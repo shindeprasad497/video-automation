@@ -36,6 +36,15 @@
       "youtube_video_id": "FF7IwM2XLDI",
       "instagram_media_id": null,
       "published_at": "2026-12-24T15:45:55.415527+00:00"
+    },
+    {
+      "topic_id": "ai-engineering/04_MCP_A2A_and_Context_Engineering.md::q1-how-does-mcp-model-context-protocol-actually-communicate-unde",
+      "source_file": "ai-engineering/04_MCP_A2A_and_Context_Engineering.md",
+      "question": "Q1. How does MCP (Model Context Protocol) actually communicate under the hood?",
+      "title": "How MCP Model Context Protocol Works Under The Hood #shorts",
+      "youtube_video_id": "9KCWZf3Is7Y",
+      "instagram_media_id": null,
+      "published_at": "2026-12-24T20:15:02.740362+00:00"
     }
   ]
 }
