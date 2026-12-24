@@ -9,7 +9,7 @@ import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from google import genai
 from pydantic import BaseModel, Field
@@ -38,6 +38,10 @@ class SceneBeat(BaseModel):
         description="Detailed visual prompt for a 9:16 dark cartoon/anime horror illustration matching the series character bible."
     )
     mood: str = Field(description="One word mood: eerie, tense, chase, twist, or dread.")
+    voice_gender: Literal["male", "female"] = Field(
+        default="male",
+        description="Narrator voice for this beat: 'male' or 'female' (mix both across scenes for spooky dual narration).",
+    )
 
 
 class StoryPart(BaseModel):
@@ -114,6 +118,7 @@ Rules:
 - Keep it PG-13 / YouTube-safe spooky suspense (psychological horror, ghosts, eerie rules, creepy shadows — NO graphic gore or self-harm).
 - Every `youtube_title` MUST be under 100 chars, include `Part X/{total_parts}`, and include `#shorts`.
 - Every scene needs a vivid `image_prompt` matching the consistent `art_style` and `character_bible`.
+- Mix `voice_gender` between `"male"` and `"female"` across scenes (e.g., deep male narrator for dread/action, eerie female voice for whispers, warnings, or ghostly moments).
 """
     schema: dict[str, Any] = HorrorSeriesArc.model_json_schema()
     last_err: Exception | None = None

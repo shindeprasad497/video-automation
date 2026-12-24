@@ -22,8 +22,8 @@ from horror_series.cover_generator import generate_horror_cover
 from horror_series.scene_renderer import render_story_scenes
 from horror_series.story_planner import DEFAULT_STATE_FILE, get_next_part, mark_part_published
 from horror_series.video_renderer import render_horror_video
+from horror_series.voice_mixer import generate_mixed_horror_voiceover
 from script_generator import VideoScript, ComparisonCard, ConceptStep
-from voice_generator import generate_voiceover
 from youtube_uploader import upload_short
 from instagram_uploader import upload_reel
 
@@ -75,14 +75,8 @@ def run_pipeline(args: argparse.Namespace) -> int:
         encoding="utf-8",
     )
 
-    # 2. Voiceover (deep dramatic storyteller voice)
-    voice = generate_voiceover(
-        narration,
-        run_dir,
-        voice=os.getenv("HORROR_TTS_VOICE", "en-US-AndrewMultilingualNeural"),
-        rate=os.getenv("HORROR_TTS_RATE", "-8%"),
-        pitch=os.getenv("HORROR_TTS_PITCH", "-4Hz"),
-    )
+    # 2. Mixed male + female horror-accent voiceover
+    voice = generate_mixed_horror_voiceover(part, run_dir)
     logger.info("[2/5] Voiceover ready: %.2fs", voice.duration_sec)
 
     # 3. Generate 9:16 spooky cartoon scene panels
