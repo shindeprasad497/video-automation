@@ -27,6 +27,15 @@
       "youtube_video_id": "h0y1WYl52r4",
       "instagram_media_id": null,
       "published_at": "2026-12-24T08:48:41.134817+00:00"
+    },
+    {
+      "topic_id": "ai-engineering/03_Vector_Databases_HNSW_and_Chunking.md::q1-how-do-hnsw-vs-ivf-vs-flat-indexes-search-millions-of-embeddi",
+      "source_file": "ai-engineering/03_Vector_Databases_HNSW_and_Chunking.md",
+      "question": "Q1. How do HNSW vs. IVF vs. Flat indexes search millions of embeddings in milliseconds?",
+      "title": "How Vector Databases Search Millions of Embeddings in Milliseconds #shorts",
+      "youtube_video_id": "FF7IwM2XLDI",
+      "instagram_media_id": null,
+      "published_at": "2026-12-24T15:45:55.415527+00:00"
     }
   ]
 }
