@@ -63,6 +63,15 @@
       "youtube_video_id": "0cxbs4bmSZQ",
       "instagram_media_id": null,
       "published_at": "2026-12-25T15:45:35.302020+00:00"
+    },
+    {
+      "topic_id": "dsa/01_Arrays_Strings_Hashing_Internals.md::q1-how-do-arrays-work-in-memory-and-why-are-they-faster-than-lin",
+      "source_file": "dsa/01_Arrays_Strings_Hashing_Internals.md",
+      "question": "Q1. How do Arrays work in memory, and why are they faster than Linked Structures?",
+      "title": "Why Arrays Are Faster Than Linked Lists #shorts",
+      "youtube_video_id": "F7GfQttvMpI",
+      "instagram_media_id": null,
+      "published_at": "2026-12-25T20:01:51.703840+00:00"
     }
   ]
 }
