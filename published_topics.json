@@ -45,6 +45,15 @@
       "youtube_video_id": "9KCWZf3Is7Y",
       "instagram_media_id": null,
       "published_at": "2026-12-24T20:15:02.740362+00:00"
+    },
+    {
+      "topic_id": "cloud-aws/01_Compute_Storage_and_Messaging.md::q1-ecs-vs-eks-vs-aws-lambda-when-should-java-teams-pick-each",
+      "source_file": "cloud-aws/01_Compute_Storage_and_Messaging.md",
+      "question": "Q1. ECS vs. EKS vs. AWS Lambda — when should Java teams pick each?",
+      "title": "ECS vs EKS vs Lambda: Choosing the Right AWS Compute #shorts",
+      "youtube_video_id": "b5F4ATOh1lc",
+      "instagram_media_id": null,
+      "published_at": "2026-12-25T10:29:21.694081+00:00"
     }
   ]
 }
