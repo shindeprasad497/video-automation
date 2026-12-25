@@ -54,6 +54,15 @@
       "youtube_video_id": "b5F4ATOh1lc",
       "instagram_media_id": null,
       "published_at": "2026-12-25T10:29:21.694081+00:00"
+    },
+    {
+      "topic_id": "cloud-aws/02_Databases_IAM_VPC_and_Secrets.md::q1-rds-vs-aurora-vs-dynamodb-how-do-you-choose",
+      "source_file": "cloud-aws/02_Databases_IAM_VPC_and_Secrets.md",
+      "question": "Q1. RDS vs. Aurora vs. DynamoDB — how do you choose?",
+      "title": "RDS vs Aurora vs DynamoDB in AWS Explained #shorts",
+      "youtube_video_id": "0cxbs4bmSZQ",
+      "instagram_media_id": null,
+      "published_at": "2026-12-25T15:45:35.302020+00:00"
     }
   ]
 }
