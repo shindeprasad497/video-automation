@@ -81,6 +81,15 @@
       "youtube_video_id": "vJA6lFd1kHk",
       "instagram_media_id": null,
       "published_at": "2026-12-26T09:58:01.003142+00:00"
+    },
+    {
+      "topic_id": "dsa/03_Trees_BST_AVL_RedBlack_BTree_Internals.md::q1-why-do-unbalanced-binary-search-trees-bsts-fail-and-how-do-av",
+      "source_file": "dsa/03_Trees_BST_AVL_RedBlack_BTree_Internals.md",
+      "question": "Q1. Why do unbalanced Binary Search Trees (BSTs) fail, and how do AVL vs. Red-Black Trees compare?",
+      "title": "AVL vs Red-Black Trees in Java: Why TreeMap Uses Red-Black #shorts",
+      "youtube_video_id": "PrjUUDtpET4",
+      "instagram_media_id": null,
+      "published_at": "2026-12-26T14:57:35.204225+00:00"
     }
   ]
 }
