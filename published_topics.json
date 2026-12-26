@@ -72,6 +72,15 @@
       "youtube_video_id": "F7GfQttvMpI",
       "instagram_media_id": null,
       "published_at": "2026-12-25T20:01:51.703840+00:00"
+    },
+    {
+      "topic_id": "dsa/02_LinkedLists_Stacks_Queues_Deques_Internals.md::q1-why-is-linkedlist-rarely-faster-than-arraylist-or-arraydeque",
+      "source_file": "dsa/02_LinkedLists_Stacks_Queues_Deques_Internals.md",
+      "question": "Q1. Why is LinkedList rarely faster than ArrayList or ArrayDeque in Java?",
+      "title": "Why LinkedList is Slower Than ArrayList in Java #shorts",
+      "youtube_video_id": "vJA6lFd1kHk",
+      "instagram_media_id": null,
+      "published_at": "2026-12-26T09:58:01.003142+00:00"
     }
   ]
 }
