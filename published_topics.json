@@ -90,6 +90,15 @@
       "youtube_video_id": "PrjUUDtpET4",
       "instagram_media_id": null,
       "published_at": "2026-12-26T14:57:35.204225+00:00"
+    },
+    {
+      "topic_id": "dsa/04_Heaps_PriorityQueues_Internals.md::q1-how-is-a-binary-heap-stored-internally-without-any-node-point",
+      "source_file": "dsa/04_Heaps_PriorityQueues_Internals.md",
+      "question": "Q1. How is a Binary Heap stored internally without any node pointers?",
+      "title": "How Binary Heaps Work Internally Without Pointers #shorts",
+      "youtube_video_id": "UgEBCBrI8Tg",
+      "instagram_media_id": null,
+      "published_at": "2026-12-26T18:58:56.934118+00:00"
     }
   ]
 }
