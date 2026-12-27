@@ -99,6 +99,15 @@
       "youtube_video_id": "UgEBCBrI8Tg",
       "instagram_media_id": null,
       "published_at": "2026-12-26T18:58:56.934118+00:00"
+    },
+    {
+      "topic_id": "dsa/05_Graphs_ShortestPaths_UnionFind_Internals.md::q1-adjacency-matrix-vs-adjacency-list-how-do-memory-and-cache-tr",
+      "source_file": "dsa/05_Graphs_ShortestPaths_UnionFind_Internals.md",
+      "question": "Q1. Adjacency Matrix vs. Adjacency List — how do memory and cache trade-offs compare?",
+      "title": "Adjacency Matrix vs Adjacency List Memory Trade offs #shorts",
+      "youtube_video_id": "FdsJJgbejCM",
+      "instagram_media_id": null,
+      "published_at": "2026-12-27T10:16:50.422348+00:00"
     }
   ]
 }
