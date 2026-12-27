@@ -108,6 +108,15 @@
       "youtube_video_id": "FdsJJgbejCM",
       "instagram_media_id": null,
       "published_at": "2026-12-27T10:16:50.422348+00:00"
+    },
+    {
+      "topic_id": "dsa/06_DynamicProgramming_Greedy_Searching_Sorting_Internals.md::q1-how-does-binary-search-really-work-beyond-sorted-arrays-and-w",
+      "source_file": "dsa/06_DynamicProgramming_Greedy_Searching_Sorting_Internals.md",
+      "question": "Q1. How does Binary Search really work beyond sorted arrays, and what is the classic overflow bug?",
+      "title": "Stop Using Binary Search Like This! #shorts #java",
+      "youtube_video_id": "j60zJj8WWxE",
+      "instagram_media_id": null,
+      "published_at": "2026-12-27T15:22:35.408948+00:00"
     }
   ]
 }
