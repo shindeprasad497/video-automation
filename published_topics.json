@@ -126,6 +126,15 @@
       "youtube_video_id": "WmDs_hVzCD8",
       "instagram_media_id": null,
       "published_at": "2026-12-27T18:59:33.581509+00:00"
+    },
+    {
+      "topic_id": "distributed-systems/01_Apache_Kafka_Production_Engineering.md::q1-how-does-kraft-replace-zookeeper-in-modern-kafka-kafka-3-x",
+      "source_file": "distributed-systems/01_Apache_Kafka_Production_Engineering.md",
+      "question": "Q1. How does KRaft replace ZooKeeper in modern Kafka (Kafka 3.x+)?",
+      "title": "Why Kafka 3.x Ditched ZooKeeper! #shorts",
+      "youtube_video_id": "SBDpMwbJ5nc",
+      "instagram_media_id": null,
+      "published_at": "2026-12-28T11:26:14.721646+00:00"
     }
   ]
 }
