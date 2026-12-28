@@ -135,6 +135,15 @@
       "youtube_video_id": "SBDpMwbJ5nc",
       "instagram_media_id": null,
       "published_at": "2026-12-28T11:26:14.721646+00:00"
+    },
+    {
+      "topic_id": "distributed-systems/02_RabbitMQ_vs_Kafka_Messaging.md::q1-detail-the-4-rabbitmq-exchange-types",
+      "source_file": "distributed-systems/02_RabbitMQ_vs_Kafka_Messaging.md",
+      "question": "Q1. Detail the 4 RabbitMQ Exchange Types.",
+      "title": "RabbitMQ Exchange Types Explained with Spring Boot #shorts",
+      "youtube_video_id": "z1ORKMAOA0s",
+      "instagram_media_id": null,
+      "published_at": "2026-12-28T19:01:28.823152+00:00"
     }
   ]
 }
