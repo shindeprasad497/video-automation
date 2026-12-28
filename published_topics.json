@@ -144,6 +144,15 @@
       "youtube_video_id": "z1ORKMAOA0s",
       "instagram_media_id": null,
       "published_at": "2026-12-28T19:01:28.823152+00:00"
+    },
+    {
+      "topic_id": "distributed-systems/03_Microservices_DDD_Architecture.md::q1-compare-entities-vs-value-objects-vs-aggregate-roots",
+      "source_file": "distributed-systems/03_Microservices_DDD_Architecture.md",
+      "question": "Q1. Compare Entities vs. Value Objects vs. Aggregate Roots.",
+      "title": "Master Entities, Value Objects & Aggregate Roots in DDD #shorts",
+      "youtube_video_id": "wKBOIoGoKsg",
+      "instagram_media_id": null,
+      "published_at": "2026-12-28T23:58:54.368077+00:00"
     }
   ]
 }
