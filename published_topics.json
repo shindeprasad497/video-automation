@@ -162,6 +162,15 @@
       "youtube_video_id": "4SPSnJVPKVM",
       "instagram_media_id": null,
       "published_at": "2026-12-29T10:59:25.166246+00:00"
+    },
+    {
+      "topic_id": "distributed-systems/05_System_Design_High_Scale_Scenarios.md::q1-compare-token-bucket-leaky-bucket-fixed-window-and-sliding-wi",
+      "source_file": "distributed-systems/05_System_Design_High_Scale_Scenarios.md",
+      "question": "Q1. Compare Token Bucket, Leaky Bucket, Fixed Window, and Sliding Window.",
+      "title": "Stop API Boundary Spikes! Rate Limiting Explained #shorts",
+      "youtube_video_id": "HjJSdG9SbSk",
+      "instagram_media_id": null,
+      "published_at": "2026-12-29T16:35:51.522090+00:00"
     }
   ]
 }
