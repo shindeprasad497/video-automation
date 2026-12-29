@@ -171,6 +171,15 @@
       "youtube_video_id": "HjJSdG9SbSk",
       "instagram_media_id": null,
       "published_at": "2026-12-29T16:35:51.522090+00:00"
+    },
+    {
+      "topic_id": "distributed-systems/06_Production_Incident_PostMortems.md::incident-1-504-gateway-timeouts-hikaricp-pool-starvation",
+      "source_file": "distributed-systems/06_Production_Incident_PostMortems.md",
+      "question": "Incident 1: 504 Gateway Timeouts & HikariCP Pool Starvation",
+      "title": "Stop Starving Your Database Pool! #shorts #springboot",
+      "youtube_video_id": "EtRq9hccpDA",
+      "instagram_media_id": null,
+      "published_at": "2026-12-29T21:22:56.338960+00:00"
     }
   ]
 }
