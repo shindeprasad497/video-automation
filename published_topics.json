@@ -153,6 +153,15 @@
       "youtube_video_id": "wKBOIoGoKsg",
       "instagram_media_id": null,
       "published_at": "2026-12-28T23:58:54.368077+00:00"
+    },
+    {
+      "topic_id": "distributed-systems/04_Distributed_Transactions_Saga_Outbox.md::q1-compare-saga-orchestration-vs-saga-choreography",
+      "source_file": "distributed-systems/04_Distributed_Transactions_Saga_Outbox.md",
+      "question": "Q1. Compare Saga Orchestration vs. Saga Choreography.",
+      "title": "Saga Orchestration vs Choreography Quiz | System Design #shorts",
+      "youtube_video_id": "4SPSnJVPKVM",
+      "instagram_media_id": null,
+      "published_at": "2026-12-29T10:59:25.166246+00:00"
     }
   ]
 }
