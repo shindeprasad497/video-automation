@@ -198,6 +198,15 @@
       "youtube_video_id": "915vkTCmxw4",
       "instagram_media_id": null,
       "published_at": "2026-12-30T16:08:05.393112+00:00"
+    },
+    {
+      "topic_id": "spring-boot-4/02_AOT_GraalVM_Native_and_HTTP_Clients.md::q1-how-does-spring-aot-work-and-when-should-you-choose-graalvm-n",
+      "source_file": "spring-boot-4/02_AOT_GraalVM_Native_and_HTTP_Clients.md",
+      "question": "Q1. How does Spring AOT work, and when should you choose GraalVM Native vs. JVM + AOT Cache?",
+      "title": "Stop Using GraalVM Native Images? Spring Boot 4 AOT Explained #shorts",
+      "youtube_video_id": "_O0YEBRpVz0",
+      "instagram_media_id": null,
+      "published_at": "2026-12-30T20:53:57.358023+00:00"
     }
   ]
 }
