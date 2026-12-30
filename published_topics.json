@@ -180,6 +180,15 @@
       "youtube_video_id": "EtRq9hccpDA",
       "instagram_media_id": null,
       "published_at": "2026-12-29T21:22:56.338960+00:00"
+    },
+    {
+      "topic_id": "distributed-systems/07_Microservices_Patterns_End_to_End_Deep_Dive.md::q1-api-gateway-why-is-it-needed-how-does-it-route-internally-and",
+      "source_file": "distributed-systems/07_Microservices_Patterns_End_to_End_Deep_Dive.md",
+      "question": "Q1. API Gateway — Why is it needed, how does it route internally, and how do you implement it end-to-end?",
+      "title": "Stop Exposing Your Microservices! API Gateway Explained #shorts",
+      "youtube_video_id": "43_jzMijdaU",
+      "instagram_media_id": null,
+      "published_at": "2026-12-30T10:48:54.300586+00:00"
     }
   ]
 }
