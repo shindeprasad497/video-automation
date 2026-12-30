@@ -189,6 +189,15 @@
       "youtube_video_id": "43_jzMijdaU",
       "instagram_media_id": null,
       "published_at": "2026-12-30T10:48:54.300586+00:00"
+    },
+    {
+      "topic_id": "spring-boot-4/01_Boot_4_Framework_7_Migration.md::q1-what-are-the-biggest-architectural-changes-in-spring-boot-4-s",
+      "source_file": "spring-boot-4/01_Boot_4_Framework_7_Migration.md",
+      "question": "Q1. What are the biggest architectural changes in Spring Boot 4 & Spring Framework 7?",
+      "title": "Spring Boot 4 & Spring Framework 7 Migration Guide #shorts",
+      "youtube_video_id": "915vkTCmxw4",
+      "instagram_media_id": null,
+      "published_at": "2026-12-30T16:08:05.393112+00:00"
     }
   ]
 }
