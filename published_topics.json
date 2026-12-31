@@ -207,6 +207,15 @@
       "youtube_video_id": "_O0YEBRpVz0",
       "instagram_media_id": null,
       "published_at": "2026-12-30T20:53:57.358023+00:00"
+    },
+    {
+      "topic_id": "api-comparison-series/01_Java_vs_Go_Kotlin_Python.md::q1-java-25-virtual-threads-vs-go-goroutines-which-wins-for-high",
+      "source_file": "api-comparison-series/01_Java_vs_Go_Kotlin_Python.md",
+      "question": "Q1. Java 25 (Virtual Threads) vs. Go (Goroutines) — which wins for high-concurrency backends?",
+      "title": "Java 25 Virtual Threads vs Go Goroutines: Honest Trade-Off #shorts",
+      "youtube_video_id": "YQm1CrhVcLk",
+      "instagram_media_id": null,
+      "published_at": "2026-12-31T10:50:10.617238+00:00"
     }
   ]
 }
