@@ -216,6 +216,15 @@
       "youtube_video_id": "YQm1CrhVcLk",
       "instagram_media_id": null,
       "published_at": "2026-12-31T10:50:10.617238+00:00"
+    },
+    {
+      "topic_id": "api-comparison-series/02_Architecture_and_DB_Tradeoffs.md::q1-monolith-vs-modular-monolith-spring-modulith-vs-microservices",
+      "source_file": "api-comparison-series/02_Architecture_and_DB_Tradeoffs.md",
+      "question": "Q1. Monolith vs. Modular Monolith (Spring Modulith) vs. Microservices?",
+      "title": "Monolith vs Spring Modulith vs Microservices #shorts",
+      "youtube_video_id": "OIKrO1tb4T4",
+      "instagram_media_id": null,
+      "published_at": "2026-12-31T16:30:59.106856+00:00"
     }
   ]
 }
