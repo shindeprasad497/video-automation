@@ -234,6 +234,15 @@
       "youtube_video_id": "Y6S6kZyYJHY",
       "instagram_media_id": null,
       "published_at": "2026-12-31T21:00:45.437247+00:00"
+    },
+    {
+      "topic_id": "system-design/01_Rate_Limiters_ID_Generators_Internals.md::q1-token-bucket-vs-leaky-bucket-vs-sliding-window-counter-how-do",
+      "source_file": "system-design/01_Rate_Limiters_ID_Generators_Internals.md",
+      "question": "Q1. Token Bucket vs. Leaky Bucket vs. Sliding Window Counter — how do rate limiters compare?",
+      "title": "Rate Limiter Quiz: Token Bucket vs Leaky Bucket System Design #shorts",
+      "youtube_video_id": "Mb76FkG-uCQ",
+      "instagram_media_id": null,
+      "published_at": "2027-01-01T11:04:18.491214+00:00"
     }
   ]
 }
